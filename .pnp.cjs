@@ -3020,7 +3020,7 @@ const RAW_RUNTIME_STATE =
           ["hash-wasm", "npm:4.12.0"],\
           ["hed-validator", "npm:4.2.0"],\
           ["ignore", "npm:7.0.5"],\
-          ["isomorphic-git", "npm:1.38.7"],\
+          ["isomorphic-git", "npm:1.44.19"],\
           ["marked", "npm:17.0.6"],\
           ["supports-hyperlinks", "npm:4.4.0"]\
         ],\
@@ -7566,16 +7566,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["abort-controller", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/abort-controller-npm-3.0.0-2f3a9a2bcb-ed84af329f.zip/node_modules/abort-controller/",\
-        "packageDependencies": [\
-          ["abort-controller", "npm:3.0.0"],\
-          ["event-target-shim", "npm:5.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["accepts", [\
       ["npm:2.0.0", {\
         "packageLocation": "./.yarn/cache/accepts-npm-2.0.0-134226d1d0-ea1343992b.zip/node_modules/accepts/",\
@@ -11475,15 +11465,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["event-target-shim", [\
-      ["npm:5.0.1", {\
-        "packageLocation": "./.yarn/cache/event-target-shim-npm-5.0.1-cb48709025-49ff46c3a7.zip/node_modules/event-target-shim/",\
-        "packageDependencies": [\
-          ["event-target-shim", "npm:5.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["eventemitter3", [\
       ["npm:4.0.7", {\
         "packageLocation": "./.yarn/cache/eventemitter3-npm-4.0.7-7afcdd74ae-8030029382.zip/node_modules/eventemitter3/",\
@@ -14546,19 +14527,18 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["isomorphic-git", [\
-      ["npm:1.38.7", {\
-        "packageLocation": "./.yarn/cache/isomorphic-git-npm-1.38.7-5e7bed38c6-52164d4e40.zip/node_modules/isomorphic-git/",\
+      ["npm:1.44.19", {\
+        "packageLocation": "./.yarn/cache/isomorphic-git-npm-1.44.19-de7b4d60e9-f96a4bcfa8.zip/node_modules/isomorphic-git/",\
         "packageDependencies": [\
           ["async-lock", "npm:1.4.1"],\
           ["clean-git-ref", "npm:2.0.1"],\
           ["crc-32", "npm:1.2.2"],\
           ["diff3", "npm:0.0.3"],\
           ["ignore", "npm:5.1.8"],\
-          ["isomorphic-git", "npm:1.38.7"],\
+          ["isomorphic-git", "npm:1.44.19"],\
           ["minimisted", "npm:2.0.1"],\
           ["pako", "npm:1.0.11"],\
           ["pify", "npm:4.0.1"],\
-          ["readable-stream", "npm:4.7.0"],\
           ["sha.js", "npm:2.4.12"],\
           ["simple-get", "npm:4.0.1"]\
         ],\
@@ -20363,18 +20343,6 @@ const RAW_RUNTIME_STATE =
           ["readable-stream", "npm:3.6.2"],\
           ["string_decoder", "npm:1.3.0"],\
           ["util-deprecate", "npm:1.0.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:4.7.0", {\
-        "packageLocation": "./.yarn/cache/readable-stream-npm-4.7.0-2aa0761036-bdf096c8ff.zip/node_modules/readable-stream/",\
-        "packageDependencies": [\
-          ["abort-controller", "npm:3.0.0"],\
-          ["buffer", "npm:6.0.3"],\
-          ["events", "npm:3.3.0"],\
-          ["process", "npm:0.11.10"],\
-          ["readable-stream", "npm:4.7.0"],\
-          ["string_decoder", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
