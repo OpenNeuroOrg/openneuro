@@ -11686,10 +11686,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["fast-xml-builder", [\
-      ["npm:1.3.1", {\
-        "packageLocation": "./.yarn/cache/fast-xml-builder-npm-1.3.1-871389fcc1-6e2774b07a.zip/node_modules/fast-xml-builder/",\
+      ["npm:1.3.2", {\
+        "packageLocation": "./.yarn/cache/fast-xml-builder-npm-1.3.2-fdc42c88c1-147cba62ef.zip/node_modules/fast-xml-builder/",\
         "packageDependencies": [\
-          ["fast-xml-builder", "npm:1.3.1"],\
+          ["fast-xml-builder", "npm:1.3.2"],\
           ["path-expression-matcher", "npm:1.6.2"],\
           ["xml-naming", "npm:0.3.0"]\
         ],\
@@ -11697,12 +11697,12 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["fast-xml-parser", [\
-      ["npm:5.12.0", {\
-        "packageLocation": "./.yarn/cache/fast-xml-parser-npm-5.12.0-325a5b7672-86b16fd9f4.zip/node_modules/fast-xml-parser/",\
+      ["npm:5.12.1", {\
+        "packageLocation": "./.yarn/cache/fast-xml-parser-npm-5.12.1-e4158e4c5b-eda4e8f187.zip/node_modules/fast-xml-parser/",\
         "packageDependencies": [\
           ["@nodable/entities", "npm:3.1.0"],\
-          ["fast-xml-builder", "npm:1.3.1"],\
-          ["fast-xml-parser", "npm:5.12.0"],\
+          ["fast-xml-builder", "npm:1.3.2"],\
+          ["fast-xml-parser", "npm:5.12.1"],\
           ["is-unsafe", "npm:2.0.3"],\
           ["path-expression-matcher", "npm:1.6.2"],\
           ["strnum", "npm:2.5.1"],\
@@ -13191,7 +13191,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/hed-validator-npm-4.2.0-e0d3d1487f-5ba8a99a8f.zip/node_modules/hed-validator/",\
         "packageDependencies": [\
           ["core-js-pure", "npm:3.43.0"],\
-          ["fast-xml-parser", "npm:5.12.0"],\
+          ["fast-xml-parser", "npm:5.12.1"],\
           ["hed-validator", "npm:4.2.0"],\
           ["lodash", "npm:4.17.21"],\
           ["pluralize", "npm:8.0.0"],\
