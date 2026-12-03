@@ -7362,7 +7362,7 @@ const RAW_RUNTIME_STATE =
           ["cross-spawn", "npm:7.0.3"],\
           ["diff", "npm:4.0.2"],\
           ["globby", "npm:11.0.4"],\
-          ["got", "npm:11.8.3"],\
+          ["got", "npm:11.8.6"],\
           ["json-file-plus", "npm:3.3.1"],\
           ["lodash", "npm:4.17.21"],\
           ["micromatch", "npm:4.0.4"],\
@@ -12704,8 +12704,8 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["got", [\
-      ["npm:11.8.3", {\
-        "packageLocation": "./.yarn/cache/got-npm-11.8.3-caf98d599b-eae5373c35.zip/node_modules/got/",\
+      ["npm:11.8.6", {\
+        "packageLocation": "./.yarn/cache/got-npm-11.8.6-89e7cd5d67-a30c74029d.zip/node_modules/got/",\
         "packageDependencies": [\
           ["@sindresorhus/is", "npm:4.2.0"],\
           ["@szmarczak/http-timer", "npm:4.0.6"],\
@@ -12714,7 +12714,7 @@ const RAW_RUNTIME_STATE =
           ["cacheable-lookup", "npm:5.0.4"],\
           ["cacheable-request", "npm:7.0.2"],\
           ["decompress-response", "npm:6.0.0"],\
-          ["got", "npm:11.8.3"],\
+          ["got", "npm:11.8.6"],\
           ["http2-wrapper", "npm:1.0.3"],\
           ["lowercase-keys", "npm:2.0.0"],\
           ["p-cancelable", "npm:2.1.1"],\
