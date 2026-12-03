@@ -18008,13 +18008,6 @@ const RAW_RUNTIME_STATE =
           ["oauth", "npm:0.10.0"]\
         ],\
         "linkType": "HARD"\
-      }],\
-      ["npm:0.9.15", {\
-        "packageLocation": "./.yarn/cache/oauth-npm-0.9.15-a6aae972bc-6b0b10be19.zip/node_modules/oauth/",\
-        "packageDependencies": [\
-          ["oauth", "npm:0.9.15"]\
-        ],\
-        "linkType": "HARD"\
       }]\
     ]],\
     ["object-assign", [\
@@ -18697,7 +18690,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/passport-github2-npm-0.1.12-15890384b4-cf174d1738.zip/node_modules/passport-github2/",\
         "packageDependencies": [\
           ["passport-github2", "npm:0.1.12"],\
-          ["passport-oauth2", "npm:1.6.0"]\
+          ["passport-oauth2", "npm:1.8.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -18707,7 +18700,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/passport-google-oauth20-npm-2.0.0-4187da29c8-bfd1316ec7.zip/node_modules/passport-google-oauth20/",\
         "packageDependencies": [\
           ["passport-google-oauth20", "npm:2.0.0"],\
-          ["passport-oauth2", "npm:1.6.0"]\
+          ["passport-oauth2", "npm:1.8.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -18724,18 +18717,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["passport-oauth2", [\
-      ["npm:1.6.0", {\
-        "packageLocation": "./.yarn/cache/passport-oauth2-npm-1.6.0-b51715b9c5-c127b365f4.zip/node_modules/passport-oauth2/",\
-        "packageDependencies": [\
-          ["base64url", "npm:3.0.1"],\
-          ["oauth", "npm:0.9.15"],\
-          ["passport-oauth2", "npm:1.6.0"],\
-          ["passport-strategy", "npm:1.0.0"],\
-          ["uid2", "npm:0.0.4"],\
-          ["utils-merge", "npm:1.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:1.8.0", {\
         "packageLocation": "./.yarn/cache/passport-oauth2-npm-1.8.0-bb6d58d7d4-31af6c5968.zip/node_modules/passport-oauth2/",\
         "packageDependencies": [\
