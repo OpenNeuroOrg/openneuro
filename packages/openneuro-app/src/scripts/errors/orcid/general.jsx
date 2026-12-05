@@ -1,6 +1,14 @@
 import React from "react"
 
-const OrcidError = () => (
+const OrcidError = ({ accessDenied = false }) =>
+  accessDenied
+    ? (
+      <div className="panel-heading">
+        <h2>ORCID authorization was declined.</h2>
+        <p>To connect your account, try again and authorize OpenNeuro on ORCID.</p>
+      </div>
+    )
+    : (
   <div className="panel-heading">
     <h2>There was an issue authenticating with your ORCID account.</h2>
     <p>

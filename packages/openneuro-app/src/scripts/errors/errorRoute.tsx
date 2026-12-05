@@ -16,6 +16,10 @@ function ErrorRoute() {
           <Route path="github" element={<FourOThreePage />} />
           <Route path="orcid" element={<OrcidGeneral />} />
           <Route path="orcid/unknown" element={<OrcidGeneral />} />
+          <Route
+            path="orcid/access_denied"
+            element={<OrcidGeneral accessDenied />}
+          />
           <Route path="email-warning" element={<OrcidEmailWarning />} />
           <Route path="*" element={<FourOFourPage />} />
         </Routes>
