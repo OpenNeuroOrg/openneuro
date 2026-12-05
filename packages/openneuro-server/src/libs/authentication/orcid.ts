@@ -32,7 +32,7 @@ export function completeRequestLogin(req, res, next, user) {
 }
 
 export const authCallback = (req, res, next) => {
-  if (req.query.error === "access_denied") {
+  if (req.query?.error === "access_denied") {
     return res.redirect("/error/orcid/access_denied")
   }
   return passport.authenticate(
