@@ -301,6 +301,22 @@
 <h2>How can I upload data onto OpenNeuro?<a class="headerlink" href="#how-can-i-upload-data-onto-openneuro" title="Link to this heading">¶</a></h2>
 <p>We offer two options for uploading data onto OpenNeuro. The first is to upload via the web interface. The second is to upload via our <a class="reference external" href="https://docs.openneuro.org/packages/openneuro-cli.html">command-line utility tool</a>.</p>
 </section>
+<section id="how-do-i-accept-a-pull-request-to-my-dataset-s-repository">
+<h2>How do I accept a pull request to my dataset’s repository?<a class="headerlink" href="#how-do-i-accept-a-pull-request-to-my-dataset-s-repository" title="Link to this heading">¶</a></h2>
+<p>Every OpenNeuro dataset is mirrored to a read-only GitHub repository under the <a class="reference external" href="https://github.com/openneurodatasets">openneurodatasets</a> organization, which allows anyone to fork the dataset and open a pull request with suggested changes. There is not yet a web interface on OpenNeuro for reviewing and accepting these pull requests, but as the dataset owner you can merge one into your dataset using git from the command line.</p>
+<p>For example, suppose your dataset is <code class="docutils literal notranslate"><span class="pre">ds001234</span></code> and someone has opened pull request <code class="docutils literal notranslate"><span class="pre">#1</span></code> against <code class="docutils literal notranslate"><span class="pre">openneurodatasets/ds001234</span></code>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="nv">DS</span><span class="o">=</span>ds001234
+<span class="nv">PR</span><span class="o">=</span><span class="m">1</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://openneuro.org/api/git/<span class="nv">$DS</span>
+<span class="nb">cd</span><span class="w"> </span><span class="nv">$DS</span>
+git<span class="w"> </span>remote<span class="w"> </span>add<span class="w"> </span>github<span class="w"> </span>https://github.com/openneurodatasets/<span class="nv">$DS</span>
+git<span class="w"> </span>fetch<span class="w"> </span>github<span class="w"> </span>refs/pull/<span class="nv">$PR</span>/head
+git<span class="w"> </span>merge<span class="w"> </span>--squash<span class="w"> </span>FETCH_HEAD
+git<span class="w"> </span>push
+</pre></div>
+</div>
+<p>This fetches the pull request’s changes, squashes them into a single commit on top of your dataset’s current state, and pushes the result back to OpenNeuro. See <a class="reference internal" href="git.html"><span class="std std-doc">Git access to OpenNeuro datasets</span></a> for more on authenticating git access to your dataset.</p>
+</section>
 <section id="why-can-i-not-use-cc-by-or-other-cc-license">
 <h2>Why can I not use CC-BY (or other CC license)?<a class="headerlink" href="#why-can-i-not-use-cc-by-or-other-cc-license" title="Link to this heading">¶</a></h2>
 <p>When OpenNeuro first began accepting data, we hosted datasets that were dedicated to the public domain (CC0 or PDDL) or released under the CC-BY license. The idea of accepting CC-BY licenses was to reflect the academic norm of citing sources, but it fails to achieve that goal. In <a class="reference external" href="https://osc.universityofcalifornia.edu/2016/09/cc-by-and-data-not-always-a-good-fit/">CC BY and data: Not always a good fit</a>, it is argued:</p>
@@ -379,6 +395,7 @@
 <li><a class="reference internal" href="#do-i-need-to-format-my-data-in-some-special-way-before-uploading-it-to-openneuro">Do I need to format my data in some special way before uploading it to OpenNeuro?</a></li>
 <li><a class="reference internal" href="#do-i-need-to-remove-facial-features-from-structural-images-before-uploading-the-data">Do I need to remove facial features from structural images before uploading the data?</a></li>
 <li><a class="reference internal" href="#how-can-i-upload-data-onto-openneuro">How can I upload data onto OpenNeuro?</a></li>
+<li><a class="reference internal" href="#how-do-i-accept-a-pull-request-to-my-dataset-s-repository">How do I accept a pull request to my dataset’s repository?</a></li>
 <li><a class="reference internal" href="#why-can-i-not-use-cc-by-or-other-cc-license">Why can I not use CC-BY (or other CC license)?</a></li>
 </ul>
 </li>

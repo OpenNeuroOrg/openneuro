@@ -43,6 +43,25 @@ For any questions or concerns please email Openneuro at: <openneuro@zammad.com>
 
 We offer two options for uploading data onto OpenNeuro. The first is to upload via the web interface. The second is to upload via our [command-line utility tool](https://docs.openneuro.org/packages/openneuro-cli.html).
 
+## How do I accept a pull request to my dataset's repository?
+
+Every OpenNeuro dataset is mirrored to a read-only GitHub repository under the [openneurodatasets](https://github.com/openneurodatasets) organization, which allows anyone to fork the dataset and open a pull request with suggested changes. There is not yet a web interface on OpenNeuro for reviewing and accepting these pull requests, but as the dataset owner you can merge one into your dataset using git from the command line.
+
+For example, suppose your dataset is `ds001234` and someone has opened pull request `#1` against `openneurodatasets/ds001234`:
+
+```shell
+DS=ds001234
+PR=1
+git clone https://openneuro.org/api/git/$DS
+cd $DS
+git remote add github https://github.com/openneurodatasets/$DS
+git fetch github refs/pull/$PR/head
+git merge --squash FETCH_HEAD
+git push
+```
+
+This fetches the pull request's changes, squashes them into a single commit on top of your dataset's current state, and pushes the result back to OpenNeuro. See [Git access to OpenNeuro datasets](./git.md) for more on authenticating git access to your dataset.
+
 ## Why can I not use CC-BY (or other CC license)?
 
 When OpenNeuro first began accepting data, we hosted datasets that were dedicated to the public domain (CC0 or PDDL) or released under the CC-BY license. The idea of accepting CC-BY licenses was to reflect the academic norm of citing sources, but it fails to achieve that goal. In [CC BY and data: Not always a good fit](https://osc.universityofcalifornia.edu/2016/09/cc-by-and-data-not-always-a-good-fit/), it is argued:
