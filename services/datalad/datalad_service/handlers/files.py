@@ -29,8 +29,11 @@ class FilesResource:
                 path = Path(filename)
                 if path.name not in tree:
                     for obj in tree:
-                        if Path(obj.name).stem == path.name:
-                            filename = obj.name
+                        if (
+                            obj.type == pygit2.GIT_OBJECT_BLOB
+                            and Path(obj.name).stem == path.name
+                        ):
+                            filename = str(path.with_name(obj.name))
                             break
                 try:
                     resp.stream, resp.content_length = await git_show_content(
@@ -54,6 +57,10 @@ class FilesResource:
         except KeyError:
             # File is not present in tree
             resp.media = {'error': 'file not found in git tree'}
+            resp.status = falcon.HTTP_NOT_FOUND
+        except IsADirectoryError:
+            # Path is a directory (git tree), not a file
+            resp.media = {'error': 'requested path is a directory'}
             resp.status = falcon.HTTP_NOT_FOUND
         except OSError:
             # File is not kept locally

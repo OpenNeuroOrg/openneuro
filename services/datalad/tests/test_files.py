@@ -115,6 +115,40 @@ def test_get_missing_file(client):
     assert result.status == falcon.HTTP_NOT_FOUND
 
 
+def test_get_directory_returns_not_found(client, new_dataset):
+    ds_id = os.path.basename(new_dataset.path)
+    response = client.simulate_post(
+        f'/datasets/{ds_id}/files/sub-01:anat:sub-01_T1w.nii.gz',
+        body='test image',
+    )
+    assert response.status == falcon.HTTP_OK
+    response = client.simulate_post(
+        f'/datasets/{ds_id}/draft', params={'validate': 'false'}
+    )
+    assert response.status == falcon.HTTP_OK
+
+    # Top-level directory
+    result = client.simulate_get(
+        f'/datasets/{ds_id}/files/sub-01', file_wrapper=FileWrapper
+    )
+    assert result.status == falcon.HTTP_NOT_FOUND
+    assert json.loads(result.content) == {'error': 'requested path is a directory'}
+
+    # Nested directory
+    result = client.simulate_get(
+        f'/datasets/{ds_id}/files/sub-01:anat', file_wrapper=FileWrapper
+    )
+    assert result.status == falcon.HTTP_NOT_FOUND
+    assert json.loads(result.content) == {'error': 'requested path is a directory'}
+
+    # Path traversing through a regular file as if it were a directory
+    result = client.simulate_get(
+        f'/datasets/{ds_id}/files/dataset_description.json:not_a_child',
+        file_wrapper=FileWrapper,
+    )
+    assert result.status == falcon.HTTP_NOT_FOUND
+
+
 def test_add_file(client, datalad_store):
     ds_id = 'ds000001'
     file_data = 'Test dataset README'
