@@ -30,7 +30,12 @@ class OpenNeuroGitError(Exception):
 def git_show(repo, committish, obj):
     """Equivalent to `git show <committish>:<obj>` on `repo` repository."""
     commit, _ = repo.resolve_refish(committish)
-    with pygit2.BlobIO(commit.tree / obj) as f:
+    git_obj = commit.tree / obj
+    if isinstance(git_obj, pygit2.Tree):
+        raise IsADirectoryError(f'"{obj}" is a directory, not a file')
+    if not isinstance(git_obj, pygit2.Blob):
+        raise KeyError(f'"{obj}" is not a blob in git tree')
+    with pygit2.BlobIO(git_obj) as f:
         data_bytes = f.read()
     result = from_bytes(data_bytes).best()
     return str(result)
@@ -81,6 +86,10 @@ async def git_show_content(repo, committish, filename, stream_remote: bool = Fal
     dataset_root = str(pathlib.Path(repo.path).parent)
     commit, _ = repo.resolve_refish(committish)
     blob = commit.tree / filename
+    if isinstance(blob, pygit2.Tree):
+        raise IsADirectoryError(f'"{filename}" is a directory, not a file')
+    if not isinstance(blob, pygit2.Blob):
+        raise KeyError(f'"{filename}" is not a blob in git tree')
     blobio = pygit2.BlobIO(blob)
     initial_bytes = blobio.read(4096)
     if initial_bytes.find(b'.git/annex') != -1:
@@ -122,6 +131,8 @@ async def git_show_content(repo, committish, filename, stream_remote: bool = Fal
 def git_show_object(repo, obj):
     git_obj = repo.get(obj)
     if git_obj:
+        if not isinstance(git_obj, pygit2.Blob):
+            raise KeyError('object is not a blob')
         # Use the BlobIO reader to get filtered content
         with pygit2.BlobIO(git_obj) as f:
             return f.read().decode()
@@ -136,6 +147,8 @@ def git_tree(repo, committish, filepath):
     tree = commit.tree
     for part in path.parts[:-1]:
         tree = tree / part
+        if not isinstance(tree, pygit2.Tree):
+            raise KeyError(f'"{part}" is not a tree in "{filepath}"')
     return tree
 
 
