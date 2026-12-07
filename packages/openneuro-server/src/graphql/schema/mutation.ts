@@ -154,13 +154,14 @@ builder.mutationType({
       resolve: (root, args, ctx) =>
         Mutation.updateOrcidPermissions(root, args as never, ctx),
     }),
-    removePermissions: t.boolean({
+    removePermissions: t.field({
+      type: DatasetPermissions,
       args: {
         datasetId: t.arg.id({ required: true }),
         userId: t.arg.string({ required: true }),
       },
       resolve: (root, args, ctx) =>
-        Mutation.removePermissions(root, args as never, ctx) as never,
+        Mutation.removePermissions(root, args as never, ctx),
     }),
     removeUser: t.boolean({
       args: {
