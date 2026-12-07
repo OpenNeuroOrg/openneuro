@@ -203,6 +203,27 @@ def test_git_tree(new_dataset):
     assert tree.id == repo.get(repo.head.target).tree_id
 
 
+@pytest.mark.asyncio
+async def test_git_show_directory_raises(new_dataset):
+    ds = Dataset(new_dataset.path)
+    sub_dir = os.path.join(ds.path, 'sub-01')
+    os.makedirs(sub_dir, exist_ok=True)
+    file_path = os.path.join(sub_dir, 'scans.tsv')
+    with open(file_path, 'w') as f:
+        f.write('filename\n')
+    ds.save(file_path)
+    ds.close()
+
+    repo = pygit2.Repository(new_dataset.path)
+    with pytest.raises(IsADirectoryError):
+        await git.git_show_content(repo, 'HEAD', 'sub-01')
+    with pytest.raises(IsADirectoryError):
+        git.git_show(repo, 'HEAD', 'sub-01')
+    tree_id = str(repo.get(repo.head.target).tree['sub-01'].id)
+    with pytest.raises(KeyError):
+        git.git_show_object(repo, tree_id)
+
+
 @pytest.mark.parametrize(
     'chunk_size,content,expected',
     [
