@@ -5,7 +5,20 @@ import { WarnButton } from "../../components/warn-button/WarnButton"
 
 const REMOVE_PERMISSION = gql`
   mutation removePermissions($datasetId: ID!, $userId: String!) {
-    removePermissions(datasetId: $datasetId, userId: $userId)
+    removePermissions(datasetId: $datasetId, userId: $userId) {
+      id
+      userPermissions {
+        datasetId
+        userId
+        level
+        user {
+          id
+          email
+          orcid
+          name
+        }
+      }
+    }
   }
 `
 
