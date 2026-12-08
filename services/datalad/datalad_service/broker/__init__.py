@@ -8,6 +8,9 @@ from datalad_service import config
 from datalad_service.broker.get_docker_scale import get_docker_scale
 from datalad_service.broker.worker_middleware import WorkerMiddleware
 
+# Raise idle timeout to 2 hours for longer running tasks (10 minutes default)
+BROKER_IDLE_TIMEOUT = 2 * 60 * 60 * 1000
+
 # Use InMemoryBroker to run during pytest
 if 'pytest' in sys.modules:
     broker = InMemoryBroker()
@@ -24,7 +27,10 @@ else:
     )
     broker = (
         RedisStreamBroker(
-            url=redis_url, queue_name=queue_name, **config.get_redis_connection_kwargs()
+            url=redis_url,
+            queue_name=queue_name,
+            idle_timeout=BROKER_IDLE_TIMEOUT,
+            **config.get_redis_connection_kwargs(),
         )
         .with_result_backend(result_backend)
         .with_middlewares(
