@@ -19,10 +19,45 @@ vi.mock("../../config", () => ({
   },
 }))
 
+const { mockRemovePermissions } = vi.hoisted(() => ({
+  mockRemovePermissions: vi.fn(),
+}))
+
+vi.mock("../resolvers/mutation", () => ({
+  default: {
+    removePermissions: mockRemovePermissions,
+  },
+}))
+
 import schema from "../schema"
 
 it("builds the schema without error", () => {
   expect(schema).toBeDefined()
   expect(schema.getQueryType()).toBeDefined()
   expect(schema.getMutationType()).toBeDefined()
+})
+
+it("wires the removePermissions field to the removePermissions resolver and returns its DatasetPermissions result unmodified", async () => {
+  const datasetPermissions = {
+    id: "ds000001",
+    userPermissions: [{ datasetId: "ds000001", userId: "5678", level: "ro" }],
+  }
+  mockRemovePermissions.mockResolvedValue(datasetPermissions)
+
+  const removePermissionsField = schema.getMutationType()!.getFields()
+    .removePermissions
+
+  const result = await removePermissionsField.resolve!(
+    {},
+    { datasetId: "ds000001", userId: "1234" },
+    {},
+    {} as never,
+  )
+
+  expect(mockRemovePermissions).toHaveBeenCalledWith(
+    {},
+    { datasetId: "ds000001", userId: "1234" },
+    {},
+  )
+  expect(result).toEqual(datasetPermissions)
 })
