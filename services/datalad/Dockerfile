@@ -16,7 +16,7 @@ RUN mkdir -p /root/.ssh \
 # Install Deno the Dockery-but-hacky-way
 COPY --from=deno /deno /usr/local/bin/deno
 
-RUN uv tool install git-annex==10.20260213
+RUN uv tool install git-annex==10.20261113
 
 COPY . /srv
 
