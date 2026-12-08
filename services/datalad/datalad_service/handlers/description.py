@@ -1,7 +1,7 @@
 import falcon
 import sentry_sdk
 
-from datalad_service.tasks.description import update_description
+from datalad_service.tasks.description import InvalidDatasetDescription, update_description
 
 
 class DescriptionResource:
@@ -25,6 +25,9 @@ class DescriptionResource:
                 dataset_description = updated
                 resp.media = dataset_description
                 resp.status = falcon.HTTP_OK
+            except InvalidDatasetDescription as e:
+                resp.media = {'error': str(e)}
+                resp.status = falcon.HTTP_UNPROCESSABLE_ENTITY
             except Exception as e:
                 sentry_sdk.capture_exception(e)
                 resp.media = {'error': 'dataset_description.json update failed'}
