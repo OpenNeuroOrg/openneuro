@@ -14,7 +14,7 @@ from datalad_service.common.openneuro import generate_service_token
 
 logger = logging.getLogger('datalad_service.' + __name__)
 
-DENO_VALIDATOR_VERSION = '3.0.1'
+DENO_VALIDATOR_VERSION = '3.1.0'
 
 DENO_METADATA = {'validator': 'schema', 'version': DENO_VALIDATOR_VERSION}
 
