@@ -1,3 +1,4 @@
+import configparser
 import os
 import json
 import uuid
@@ -5,6 +6,7 @@ import uuid
 import falcon
 from datalad.api import Dataset
 import pygit2
+import pytest
 
 from datalad_service.tasks.snapshots import edit_changes, write_new_changes
 from datalad_service.common.git import git_show, git_show_content
@@ -43,19 +45,20 @@ def test_create_snapshot_no_config(datalad_store, client, new_dataset):
     )
     assert response.status == falcon.HTTP_OK
     assert json.loads(response.content)['deleted'] == ['.datalad/config']
-    ds = Dataset(os.path.join(datalad_store.annex_path, ds_id))
-    assert ds.id is None
-    ds.close()
+    repo = datalad_store.get_dataset_repo(ds_id)
+    with pytest.raises(KeyError):
+        git_show(repo, 'HEAD', '.datalad/config')
     # Try to snapshot now
     response = client.simulate_post(
         f'/datasets/{ds_id}/snapshots/{snapshot_id}', body=''
     )
     assert response.status == falcon.HTTP_OK
-    # Verify the dataset now has an ID
-    ds = Dataset(os.path.join(datalad_store.annex_path, ds_id))
-    assert ds.id is not None
+    # Verify the snapshot now has a .datalad/config with a valid uuid4 dataset ID
+    config = configparser.ConfigParser()
+    config.read_string(git_show(repo, snapshot_id, '.datalad/config'))
+    dataset_uuid = config.get('datalad "dataset"', 'id')
     try:
-        uuid.UUID(ds.id, version=4)
+        uuid.UUID(dataset_uuid, version=4)
     except ValueError:
         assert False, 'datalad id is not a valid uuid4'
 
