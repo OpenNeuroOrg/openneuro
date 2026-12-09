@@ -1,6 +1,6 @@
 {
   "imports": {
-    "@bids/validator": "jsr:@bids/validator@3.0.1"
+    "@bids/validator": "jsr:@bids/validator@3.1.0"
   },
   "nodeModulesDir": "none"
 }
