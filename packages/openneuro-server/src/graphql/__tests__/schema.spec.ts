@@ -1,4 +1,10 @@
+import { createRequire } from "module"
+import type { graphql as GraphQLFn } from "graphql"
 import { vi } from "vitest"
+
+const { graphql } = createRequire(import.meta.url)("graphql") as {
+  graphql: typeof GraphQLFn
+}
 
 vi.mock("ioredis", () => {
   const RedisMock = vi.fn()
@@ -19,8 +25,15 @@ vi.mock("../../config", () => ({
   },
 }))
 
-const { mockRemovePermissions } = vi.hoisted(() => ({
+const { mockDatasets, mockRemovePermissions } = vi.hoisted(() => ({
+  mockDatasets: vi.fn(),
   mockRemovePermissions: vi.fn(),
+}))
+
+vi.mock("../resolvers/query", () => ({
+  default: {
+    datasets: mockDatasets,
+  },
 }))
 
 vi.mock("../resolvers/mutation", () => ({
@@ -29,6 +42,7 @@ vi.mock("../resolvers/mutation", () => ({
   },
 }))
 
+import { applyCursorToEdges } from "../../datalad/pagination"
 import schema from "../schema"
 
 it("builds the schema without error", () => {
@@ -60,4 +74,81 @@ it("wires the removePermissions field to the removePermissions resolver and retu
     {},
   )
   expect(result).toEqual(datasetPermissions)
+})
+
+it("resolves DatasetEdge.id from node.id when querying datasets edges", async () => {
+  const edges = applyCursorToEdges([{ id: "ds000001" }], 0)
+  mockDatasets.mockResolvedValue({
+    edges,
+    pageInfo: {
+      hasPreviousPage: false,
+      hasNextPage: false,
+      startCursor: edges[0].cursor,
+      endCursor: edges[0].cursor,
+      count: 1,
+    },
+  })
+
+  const withId = await graphql({
+    schema,
+    source: "{ datasets { edges { id cursor node { id } } } }",
+  })
+  expect(withId.errors).toBeUndefined()
+  expect(withId.data).toEqual({
+    datasets: {
+      edges: [
+        {
+          id: "ds000001",
+          cursor: edges[0].cursor,
+          node: { id: "ds000001" },
+        },
+      ],
+    },
+  })
+
+  const withoutId = await graphql({
+    schema,
+    source: "{ datasets { edges { cursor node { id } } } }",
+  })
+  expect(withoutId.errors).toBeUndefined()
+  expect(withoutId.data).toEqual({
+    datasets: {
+      edges: [
+        {
+          cursor: edges[0].cursor,
+          node: { id: "ds000001" },
+        },
+      ],
+    },
+  })
+})
+
+it("falls back to cursor for DatasetEdge.id when node.id is missing", async () => {
+  const edges = applyCursorToEdges([{}], 0)
+  mockDatasets.mockResolvedValue({
+    edges,
+    pageInfo: {
+      hasPreviousPage: false,
+      hasNextPage: false,
+      startCursor: edges[0].cursor,
+      endCursor: edges[0].cursor,
+      count: 1,
+    },
+  })
+
+  const result = await graphql({
+    schema,
+    source: "{ datasets { edges { id cursor } } }",
+  })
+  expect(result.errors).toBeUndefined()
+  expect(result.data).toEqual({
+    datasets: {
+      edges: [
+        {
+          id: edges[0].cursor,
+          cursor: edges[0].cursor,
+        },
+      ],
+    },
+  })
 })
