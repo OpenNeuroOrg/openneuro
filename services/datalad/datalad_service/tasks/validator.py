@@ -18,19 +18,28 @@ DENO_VALIDATOR_VERSION = '3.1.0'
 
 DENO_METADATA = {'validator': 'schema', 'version': DENO_VALIDATOR_VERSION}
 
+# Set 90 minute timeout (taskiq task limit is 2 hours)
+VALIDATOR_TIMEOUT = 90 * 60
+
 
 def escape_ansi(text):
     ansi_escape = re.compile(r'(?:\x1B[@-_]|[\x80-\x9F])[0-?]*[ -/]*[@-~]')
     return ansi_escape.sub('', text)
 
 
-async def run_and_decode(args, logger):
+async def run_and_decode(args, logger, timeout=VALIDATOR_TIMEOUT):
     """Run a subprocess and return the JSON output."""
     process = await asyncio.create_subprocess_exec(
         *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
     )
     # Retrieve what we can from the process
-    stdout, stderr = await process.communicate()
+    try:
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+    except TimeoutError:
+        logger.error('Validator process timed out after %s seconds', timeout)
+        process.kill()
+        await process.wait()
+        return None
 
     # If we have a whole JSON document from stdout, then return it
     # Otherwise, log the error and return None
@@ -42,7 +51,9 @@ async def run_and_decode(args, logger):
         logger.error(stderr)
 
 
-async def validate_dataset_deno_call(dataset_path, ref, logger=logger):
+async def validate_dataset_deno_call(
+    dataset_path, ref, logger=logger, timeout=VALIDATOR_TIMEOUT
+):
     """
     Synchronous dataset validation.
 
@@ -74,6 +85,7 @@ async def validate_dataset_deno_call(dataset_path, ref, logger=logger):
             f'file://{str(schema_path)}',
         ],
         logger=logger,
+        timeout=timeout,
     )
 
 
