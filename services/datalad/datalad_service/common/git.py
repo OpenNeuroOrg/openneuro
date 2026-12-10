@@ -12,6 +12,7 @@ import sentry_sdk
 from charset_normalizer import from_bytes
 
 from datalad_service.common.annex import annex_key_re, test_key_remote
+from datalad_service.common.asyncio import run_check
 from datalad_service.common.const import CHUNK_SIZE_BYTES
 from datalad_service.common.onchange import on_head
 
@@ -249,9 +250,11 @@ async def git_commit(
             logger.warning(f"Could not process line endings for '{file_path}': {e}")
 
     # Refresh index with git-annex specific handling
-    annex_command = ['git-annex', 'add'] + file_paths
+    annex_command = (
+        ['git-annex', 'add', '--', *file_paths] if file_paths else ['git-annex', 'add']
+    )
     try:
-        subprocess.run(annex_command, check=True, capture_output=True, cwd=repo.workdir)
+        await run_check(annex_command, repo.workdir)
     except subprocess.CalledProcessError as e:
         sentry_sdk.capture_exception(e)
         logger.error(f'Error running git-annex add for paths {file_paths}: {e}')
