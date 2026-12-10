@@ -1,6 +1,7 @@
 import asyncio
-import gzip
 import logging
+import os
+import zlib
 
 import falcon
 import sentry_sdk
@@ -12,6 +13,9 @@ from datalad_service.common.onchange import on_head
 
 cache_control = ['no-cache', 'max-age=0', 'must-revalidate']
 expires = 'Fri, 01 Jan 1980 00:00:00 GMT'
+
+MAX_REF_HEADER_BYTES = 1024 * 1024
+MAX_STDERR_BYTES = 64 * 1024
 
 
 def _parse_commit(chunk):
@@ -25,11 +29,161 @@ def _parse_commit(chunk):
             data = line[:terminator_position]
         else:
             data = line
-        _, target, reference = data.split(b' ')
+        parts = data.split(b' ')
+        if len(parts) != 3:
+            continue
+        _, target, reference = parts
         references.append((target.decode(), reference.decode()))
-        if line.find(b'0000') != -1:
+        if terminator_position != -1 and b'0000' in line[terminator_position:]:
             break
     return references
+
+
+def _has_ref_flush(buf):
+    """Return True once the pkt-line ref-update header flush packet is present."""
+    return buf.startswith(b'0000') or b'\n0000' in buf or b'0000PACK' in buf
+
+
+async def _drain_stderr(stderr):
+    """Read stderr concurrently to prevent pipe deadlocks while bounding memory."""
+    buf = bytearray()
+    while True:
+        chunk = await stderr.read(CHUNK_SIZE_BYTES)
+        if not chunk:
+            break
+        if len(buf) < MAX_STDERR_BYTES:
+            remaining = MAX_STDERR_BYTES - len(buf)
+            buf.extend(chunk[:remaining])
+    return bytes(buf)
+
+
+async def _terminate_process(process, stderr_task=None):
+    """Ensure a child subprocess and its stderr reader are cleanly terminated and reaped."""
+    if process.returncode is None:
+        process.terminate()
+        try:
+            await asyncio.wait_for(process.wait(), timeout=5)
+        except asyncio.TimeoutError:
+            process.kill()
+            await process.wait()
+    if stderr_task is not None and not stderr_task.done():
+        stderr_task.cancel()
+        try:
+            await stderr_task
+        except asyncio.CancelledError:
+            pass
+
+
+async def _stream_request_to_stdin(req, process, parse_refs=False):
+    """Stream raw or gzip-encoded request body into process.stdin with backpressure."""
+    is_gzip = (req.get_header('content-encoding') or '').lower() == 'gzip'
+    decomp = zlib.decompressobj(16 + zlib.MAX_WBITS) if is_gzip else None
+    header_buf = bytearray()
+    header_done = not parse_refs
+    refs_updated = []
+    pipe_open = True
+
+    async def _write_chunk(data):
+        nonlocal header_done, refs_updated, pipe_open
+        if not data:
+            return True
+        if not header_done:
+            header_buf.extend(data)
+            if _has_ref_flush(header_buf) or len(header_buf) >= MAX_REF_HEADER_BYTES:
+                refs_updated = _parse_commit(bytes(header_buf))
+                header_done = True
+                header_buf.clear()
+        try:
+            process.stdin.write(data)
+            await process.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError):
+            pipe_open = False
+            return False
+        return True
+
+    while True:
+        chunk = await req.stream.read(CHUNK_SIZE_BYTES)
+        if not chunk:
+            break
+        data = decomp.decompress(chunk) if decomp is not None else chunk
+        if not await _write_chunk(data):
+            break
+
+    if pipe_open and decomp is not None:
+        await _write_chunk(decomp.flush())
+
+    if not header_done and header_buf:
+        refs_updated = _parse_commit(bytes(header_buf))
+        header_buf.clear()
+
+    if not process.stdin.is_closing():
+        process.stdin.close()
+
+    return refs_updated
+
+
+async def _stream_process_stdout(
+    process, stderr_task, dataset, service, logger, result_state=None
+):
+    """Stream process.stdout, reap the process, and terminate it on early abort."""
+    try:
+        while True:
+            chunk = await process.stdout.read(CHUNK_SIZE_BYTES)
+            if not chunk:
+                break
+            yield chunk
+        returncode = await process.wait()
+        stderr_output = await stderr_task
+        if result_state is not None:
+            result_state['returncode'] = returncode
+        if returncode != 0:
+            logger.error(
+                '%s failed for dataset %s (exit %s): %s',
+                service,
+                dataset,
+                returncode,
+                stderr_output.decode(errors='replace').strip(),
+            )
+    finally:
+        await _terminate_process(process, stderr_task)
+
+
+async def _run_git_rpc(
+    req, resp, dataset, dataset_path, service, logger, parse_refs=False
+):
+    """Spawn a stateless-rpc git subprocess, stream stdin, and attach stdout stream."""
+    process = await asyncio.create_subprocess_exec(
+        service,
+        '--stateless-rpc',
+        dataset_path,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stderr_task = asyncio.create_task(_drain_stderr(process.stderr))
+    try:
+        refs_updated = await _stream_request_to_stdin(
+            req, process, parse_refs=parse_refs
+        )
+    except zlib.error:
+        await _terminate_process(process, stderr_task)
+        resp.status = falcon.HTTP_BAD_REQUEST
+        return None
+    except Exception:
+        await _terminate_process(process, stderr_task)
+        raise
+
+    result_state = {'returncode': None}
+    resp.stream = _stream_process_stdout(
+        process,
+        stderr_task,
+        dataset,
+        service,
+        logger,
+        result_state=result_state,
+    )
+    resp.status = falcon.HTTP_OK
+    return refs_updated, result_state
 
 
 def _check_git_access(req, dataset, write=False):
@@ -76,6 +230,9 @@ class GitRefsResource:
             return _handle_failed_access(req, resp)
         if dataset:
             dataset_path = self.store.get_dataset_path(dataset)
+            if not os.path.isdir(dataset_path):
+                resp.status = falcon.HTTP_NOT_FOUND
+                return
             service = req.get_param('service', required=True)
             if service == 'git-receive-pack' or service == 'git-upload-pack':
                 # Prefix is line length as hex followed by service name to start
@@ -90,9 +247,21 @@ class GitRefsResource:
                     '--stateless-rpc',
                     dataset_path,
                     stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
                 )
-                resp.content_type = 'application/x-{}-advertisement'.format(service)
-                resp.text = prefix + await process.stdout.read()
+                stdout, stderr = await process.communicate()
+                if process.returncode != 0:
+                    self.logger.error(
+                        '%s --advertise-refs failed for dataset %s (exit %s): %s',
+                        service,
+                        dataset,
+                        process.returncode,
+                        stderr.decode(errors='replace').strip(),
+                    )
+                    resp.status = falcon.HTTP_INTERNAL_SERVER_ERROR
+                    return
+                resp.content_type = f'application/x-{service}-advertisement'
+                resp.data = prefix + stdout
                 resp.status = falcon.HTTP_OK
             else:
                 resp.status = falcon.HTTP_UNPROCESSABLE_ENTITY
@@ -112,45 +281,36 @@ class GitReceiveResource:
         resp.set_header('Expires', expires)
         resp.set_header('WWW-Authenticate', 'Basic realm="dataset git repo"')
         resp.content_type = 'application/x-git-receive-pack-result'
-        refs_updated = []
         if not _check_git_access(req, dataset, write=True):
             return _handle_failed_access(req, resp)
         if dataset:
             dataset_path = self.store.get_dataset_path(dataset)
-            process = await asyncio.create_subprocess_exec(
-                'git-receive-pack',
-                '--stateless-rpc',
+            if not os.path.isdir(dataset_path):
+                resp.status = falcon.HTTP_NOT_FOUND
+                return
+            rpc_result = await _run_git_rpc(
+                req,
+                resp,
+                dataset,
                 dataset_path,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
+                'git-receive-pack',
+                self.logger,
+                parse_refs=True,
             )
-            # TODO - Handle gzip elsewhere but needed for compatibility with all git clients
-            if req.get_header('content-encoding') == 'gzip':
-                data = gzip.decompress(await req.stream.read())
-                refs_updated = _parse_commit(data)
-                process.stdin.write(data)
-            else:
-                first_iteration = True
-                while True:
-                    chunk = await req.stream.read(CHUNK_SIZE_BYTES)
-                    if first_iteration:
-                        refs_updated = _parse_commit(chunk)
-                        first_iteration = False
-                    if not chunk:
-                        break
-                    process.stdin.write(chunk)
-            await process.stdin.drain()
-            process.stdin.close()
-            resp.stream = process.stdout
-            resp.status = falcon.HTTP_OK
+            if rpc_result is None:
+                return
+            refs_updated, result_state = rpc_result
 
             # After this request finishes successfully, log it to the OpenNeuro API
             async def schedule_git_event():
+                if result_state.get('returncode') != 0 or not refs_updated:
+                    return
                 try:
                     await on_head(dataset_path)
+                    token = req.context.get('token')
                     for new_commit, new_ref in refs_updated:
-                        log_git_event(
-                            dataset, new_commit, new_ref, req.context['token']
+                        await asyncio.to_thread(
+                            log_git_event, dataset, new_commit, new_ref, token
                         )
                 except Exception as e:
                     sentry_id = sentry_sdk.capture_exception(e)
@@ -181,26 +341,17 @@ class GitUploadResource:
             return _handle_failed_access(req, resp)
         if dataset:
             dataset_path = self.store.get_dataset_path(dataset)
-            process = await asyncio.create_subprocess_exec(
-                'git-upload-pack',
-                '--stateless-rpc',
+            if not os.path.isdir(dataset_path):
+                resp.status = falcon.HTTP_NOT_FOUND
+                return
+            await _run_git_rpc(
+                req,
+                resp,
+                dataset,
                 dataset_path,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
+                'git-upload-pack',
+                self.logger,
+                parse_refs=False,
             )
-            # TODO - Handle gzip elsewhere but needed for compatibility with all git clients
-            if req.get_header('content-encoding') == 'gzip':
-                process.stdin.write(gzip.decompress(await req.stream.read()))
-            else:
-                while True:
-                    chunk = await req.stream.read(CHUNK_SIZE_BYTES)
-                    if not chunk:
-                        break
-                    process.stdin.write(chunk)
-
-            await process.stdin.drain()
-            process.stdin.close()
-            resp.stream = process.stdout
-            resp.status = falcon.HTTP_OK
         else:
             resp.status = falcon.HTTP_UNPROCESSABLE_ENTITY
