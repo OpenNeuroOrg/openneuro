@@ -8,7 +8,6 @@ class DataladStore:
 
     def __init__(self, annex_path):
         self.annex_path = annex_path
-        self.repos = {}
 
     def get_dataset_path(self, name):
         return path.join(self.annex_path, name)
@@ -21,6 +20,4 @@ class DataladStore:
         )
 
     def get_dataset_repo(self, dataset):
-        if dataset not in self.repos:
-            self.repos[dataset] = pygit2.Repository(self.get_dataset_path(dataset))
-        return self.repos[dataset]
+        return pygit2.Repository(self.get_dataset_path(dataset))

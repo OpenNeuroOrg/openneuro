@@ -3,12 +3,14 @@
 import os
 import uuid
 
+import falcon
 import pytest
 import pygit2
 from datalad.api import Dataset
 
 from datalad_service.common.annex import init_annex
 from datalad_service.common.git import OpenNeuroGitError, git_commit
+from datalad_service.datalad import DataladStore
 from datalad_service.tasks.dataset import create_dataset, delete_dataset
 
 
@@ -73,3 +75,29 @@ async def test_commit_file(datalad_store, new_dataset):
     await git_commit(pygit2.Repository(new_dataset.path), ['LICENSE'])
     dataset = Dataset(os.path.join(datalad_store.annex_path, ds_id))
     assert not dataset.repo.dirty
+
+
+async def test_get_dataset_repo_opens_fresh_repository(tmp_path):
+    store = DataladStore(str(tmp_path))
+    ds_id = 'ds000099'
+    ds_path = store.get_dataset_path(ds_id)
+    pygit2.init_repository(ds_path, False, initial_head='main')
+
+    repo_a = store.get_dataset_repo(ds_id)
+    repo_b = store.get_dataset_repo(ds_id)
+    assert repo_a is not repo_b
+
+    await delete_dataset(ds_path)
+    with pytest.raises(pygit2.GitError):
+        store.get_dataset_repo(ds_id)
+
+
+def test_missing_dataset_repo_returns_404(client):
+    obj_resp = client.simulate_get(f'/datasets/ds999999/objects/{"0" * 40}')
+    assert obj_resp.status == falcon.HTTP_NOT_FOUND
+
+    annex_head = client.simulate_head('/datasets/ds999999/annex/SHA256E-s10--abcd')
+    assert annex_head.status == falcon.HTTP_NOT_FOUND
+
+    annex_get = client.simulate_get('/datasets/ds999999/annex/SHA256E-s10--abcd')
+    assert annex_get.status == falcon.HTTP_NOT_FOUND
