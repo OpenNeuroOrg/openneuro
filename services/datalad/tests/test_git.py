@@ -1,15 +1,17 @@
+import gzip
 import os
 import zlib
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import falcon
 from falcon import testing
+import jwt
 import pygit2
 import pytest
 
-from datalad_service.common import git
+from datalad_service.common import events, git
 from datalad_service.common.git import _normalize_line_endings_in_file
-from datalad_service.handlers.git import _parse_commit
+from datalad_service.handlers.git import _parse_commit, _stream_request_to_stdin
 from datalad.api import Dataset
 
 
@@ -177,8 +179,18 @@ def test_git_receive_resource(client):
 
 def test_parse_commit():
     noop = b'0000'
-    single = b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v20000PACK\x00\x00\x00\x02'
+    single = b'00787d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v20000PACK\x00\x00\x00\x02'
     multiple = b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\n006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n0000\nextra data\n'
+    multiple_with_caps_no_lf = (
+        b'00787d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v2'
+        b'006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
+        b'0000PACK\x00\x00\x00\x02'
+    )
+    deletion_then_update = (
+        b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 0000000000000000000000000000000000000000 refs/heads/debug\n'
+        b'006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
+        b'0000\n'
+    )
     assert _parse_commit(noop) == []
     assert _parse_commit(single) == [
         ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug')
@@ -187,6 +199,182 @@ def test_parse_commit():
         ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug'),
         ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
     ]
+    assert _parse_commit(multiple_with_caps_no_lf) == [
+        ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug'),
+        ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
+    ]
+    assert _parse_commit(deletion_then_update) == [
+        ('0000000000000000000000000000000000000000', 'refs/heads/debug'),
+        ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
+    ]
+
+
+def _make_dataset_auth(dataset_id):
+    token = jwt.encode(
+        {
+            'sub': 'test-user',
+            'scopes': ['dataset:git:read', 'dataset:git:write'],
+            'dataset': dataset_id,
+        },
+        'test-secret-please-ignore',
+        algorithm='HS256',
+    )
+    return f'Bearer {token}'
+
+
+def test_git_missing_dataset_returns_404(client):
+    ds_id = 'ds999999'
+    headers = {'authorization': _make_dataset_auth(ds_id)}
+
+    refs_resp = client.simulate_get(
+        f'/git/0/{ds_id}/info/refs?service=git-upload-pack',
+        headers=headers,
+    )
+    assert refs_resp.status == falcon.HTTP_NOT_FOUND
+
+    upload_resp = client.simulate_post(
+        f'/git/0/{ds_id}/git-upload-pack',
+        headers=headers,
+        body=b'0000',
+    )
+    assert upload_resp.status == falcon.HTTP_NOT_FOUND
+
+    receive_resp = client.simulate_post(
+        f'/git/0/{ds_id}/git-receive-pack',
+        headers=headers,
+        body=b'0000',
+    )
+    assert receive_resp.status == falcon.HTTP_NOT_FOUND
+
+
+def test_git_invalid_gzip_returns_400(client):
+    ds_id = 'ds000001'
+    headers = {'authorization': test_auth, 'content-encoding': 'gzip'}
+
+    upload_resp = client.simulate_post(
+        f'/git/0/{ds_id}/git-upload-pack',
+        headers=headers,
+        body=b'not-valid-gzip',
+    )
+    assert upload_resp.status == falcon.HTTP_BAD_REQUEST
+
+    receive_resp = client.simulate_post(
+        f'/git/0/{ds_id}/git-receive-pack',
+        headers=headers,
+        body=b'not-valid-gzip',
+    )
+    assert receive_resp.status == falcon.HTTP_BAD_REQUEST
+
+
+def test_git_receive_noop_skips_post_push_hooks(client):
+    ds_id = 'ds000001'
+    with (
+        patch(
+            'datalad_service.handlers.git.on_head', new_callable=AsyncMock
+        ) as mock_on_head,
+        patch('datalad_service.handlers.git.log_git_event') as mock_log,
+    ):
+        response = client.simulate_post(
+            f'/git/0/{ds_id}/git-receive-pack',
+            headers={'authorization': test_auth},
+            body=b'0000',
+        )
+        assert response.status == falcon.HTTP_OK
+        mock_on_head.assert_not_called()
+        mock_log.assert_not_called()
+
+
+def test_git_receive_failed_subprocess_skips_post_push_hooks(client):
+    ds_id = 'ds000001'
+    payload = (
+        b'00677d1665144a3a975c05f1f43902ddaf084e784dbe '
+        b'74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\n0000\n'
+    )
+
+    mock_process = MagicMock()
+    mock_process.returncode = None
+    mock_process.stdin = MagicMock()
+    mock_process.stdin.is_closing.return_value = False
+    mock_process.stdin.drain = AsyncMock()
+    mock_process.stdout = MagicMock()
+    mock_process.stdout.read = AsyncMock(return_value=b'')
+    mock_process.stderr = MagicMock()
+    mock_process.stderr.read = AsyncMock(return_value=b'')
+
+    async def _fail_wait():
+        mock_process.returncode = 1
+        return 1
+
+    mock_process.wait = AsyncMock(side_effect=_fail_wait)
+
+    with (
+        patch(
+            'datalad_service.handlers.git.asyncio.create_subprocess_exec',
+            new_callable=AsyncMock,
+            return_value=mock_process,
+        ),
+        patch(
+            'datalad_service.handlers.git.on_head', new_callable=AsyncMock
+        ) as mock_on_head,
+        patch('datalad_service.handlers.git.log_git_event') as mock_log,
+    ):
+        response = client.simulate_post(
+            f'/git/0/{ds_id}/git-receive-pack',
+            headers={'authorization': test_auth},
+            body=payload,
+        )
+        assert response.status == falcon.HTTP_OK
+        mock_on_head.assert_not_called()
+        mock_log.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('use_gzip', [False, True])
+async def test_stream_request_to_stdin_split_ref_chunks(use_gzip):
+    payload = (
+        b'00787d1665144a3a975c05f1f43902ddaf084e784dbe '
+        b'74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v2'
+        b'006874730d410fcb6603ace96f1dc55ea6196122532d '
+        b'5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
+        b'0000PACK'
+    )
+    wire_bytes = gzip.compress(payload) if use_gzip else payload
+    chunks = [wire_bytes[i : i + 17] for i in range(0, len(wire_bytes), 17)] + [b'']
+
+    req = MagicMock()
+    req.get_header.return_value = 'gzip' if use_gzip else None
+    req.stream.read = AsyncMock(side_effect=chunks)
+
+    written = bytearray()
+    process = MagicMock()
+    process.stdin.write = lambda data: written.extend(data)
+    process.stdin.drain = AsyncMock()
+    process.stdin.is_closing.return_value = False
+
+    refs = await _stream_request_to_stdin(req, process, parse_refs=True)
+    assert bytes(written) == payload
+    assert refs == [
+        ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug'),
+        ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
+    ]
+    assert process.stdin.drain.await_count >= 2
+    process.stdin.close.assert_called_once()
+
+
+def test_log_git_event_sets_timeout(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+    def fake_post(*args, **kwargs):
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr(events.requests, 'post', fake_post)
+    events.log_git_event('ds000001', 'abc123', 'refs/heads/main', 'tok')
+    assert captured['timeout'] == events.GIT_EVENT_TIMEOUT_SECONDS
 
 
 def test_git_tag_tree(new_dataset):
