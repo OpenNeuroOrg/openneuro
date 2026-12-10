@@ -21,27 +21,49 @@ MAX_STDERR_BYTES = 64 * 1024
 def _parse_commit(chunk):
     """Read the commit and reference being updated from git-receive-pack."""
     references = []
-    for line in chunk.splitlines():
-        if line[:4] == b'0000':
+    pos = 0
+    chunk_len = len(chunk)
+    while pos + 4 <= chunk_len:
+        try:
+            pkt_len = int(chunk[pos : pos + 4], 16)
+        except ValueError:
             break
-        terminator_position = line.find(b'\x00')
-        if terminator_position != -1:
-            data = line[:terminator_position]
-        else:
-            data = line
+        if pkt_len == 0:
+            break
+        if pkt_len < 4:
+            pos += 4
+            continue
+        if pos + pkt_len > chunk_len:
+            break
+        payload = chunk[pos + 4 : pos + pkt_len]
+        pos += pkt_len
+        data = payload.split(b'\x00', 1)[0].rstrip(b'\r\n')
         parts = data.split(b' ')
         if len(parts) != 3:
             continue
         _, target, reference = parts
         references.append((target.decode(), reference.decode()))
-        if terminator_position != -1 and b'0000' in line[terminator_position:]:
-            break
     return references
 
 
 def _has_ref_flush(buf):
     """Return True once the pkt-line ref-update header flush packet is present."""
-    return buf.startswith(b'0000') or b'\n0000' in buf or b'0000PACK' in buf
+    pos = 0
+    buf_len = len(buf)
+    while pos + 4 <= buf_len:
+        try:
+            pkt_len = int(buf[pos : pos + 4], 16)
+        except ValueError:
+            return True
+        if pkt_len == 0:
+            return True
+        if pkt_len < 4:
+            pos += 4
+        elif pos + pkt_len > buf_len:
+            return False
+        else:
+            pos += pkt_len
+    return False
 
 
 async def _drain_stderr(stderr):

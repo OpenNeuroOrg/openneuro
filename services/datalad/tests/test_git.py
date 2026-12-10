@@ -179,8 +179,13 @@ def test_git_receive_resource(client):
 
 def test_parse_commit():
     noop = b'0000'
-    single = b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v20000PACK\x00\x00\x00\x02'
+    single = b'00787d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v20000PACK\x00\x00\x00\x02'
     multiple = b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\n006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n0000\nextra data\n'
+    multiple_with_caps_no_lf = (
+        b'00787d1665144a3a975c05f1f43902ddaf084e784dbe 74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v2'
+        b'006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
+        b'0000PACK\x00\x00\x00\x02'
+    )
     deletion_then_update = (
         b'00677d1665144a3a975c05f1f43902ddaf084e784dbe 0000000000000000000000000000000000000000 refs/heads/debug\n'
         b'006874730d410fcb6603ace96f1dc55ea6196122532d 5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
@@ -191,6 +196,10 @@ def test_parse_commit():
         ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug')
     ]
     assert _parse_commit(multiple) == [
+        ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug'),
+        ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
+    ]
+    assert _parse_commit(multiple_with_caps_no_lf) == [
         ('74730d410fcb6603ace96f1dc55ea6196122532d', 'refs/heads/debug'),
         ('5a3f6be755bbb7deae50065988cbfa1ffa9ab68a', 'refs/heads/master'),
     ]
@@ -323,8 +332,8 @@ def test_git_receive_failed_subprocess_skips_post_push_hooks(client):
 @pytest.mark.parametrize('use_gzip', [False, True])
 async def test_stream_request_to_stdin_split_ref_chunks(use_gzip):
     payload = (
-        b'00677d1665144a3a975c05f1f43902ddaf084e784dbe '
-        b'74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\n'
+        b'00787d1665144a3a975c05f1f43902ddaf084e784dbe '
+        b'74730d410fcb6603ace96f1dc55ea6196122532d refs/heads/debug\x00 report-status-v2'
         b'006874730d410fcb6603ace96f1dc55ea6196122532d '
         b'5a3f6be755bbb7deae50065988cbfa1ffa9ab68a refs/heads/master\n'
         b'0000PACK'
