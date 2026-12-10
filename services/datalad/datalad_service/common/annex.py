@@ -1,4 +1,5 @@
 import base64
+import binascii
 import hashlib
 import json
 from mmap import mmap
@@ -82,42 +83,101 @@ def compute_rmet(key):
 
 def parse_remote_line(remoteLine):
     remoteConfig = dict(
-        item.split('=', maxsplit=1) for item in remoteLine[37:].split(' ')
+        item.split('=', maxsplit=1)
+        for item in remoteLine[37:].split(' ')
+        if '=' in item
     )
-    if remoteConfig['type'] == 'S3' and remoteConfig['bucket'] in S3_BUCKETS_WHITELIST:
+    if (
+        remoteConfig.get('type') == 'S3'
+        and remoteConfig.get('bucket') in S3_BUCKETS_WHITELIST
+    ):
         remoteUuid = remoteLine[0:36]
-        remoteUrl = remoteConfig['publicurl'] if 'publicurl' in remoteConfig else None
+        remoteUrl = remoteConfig.get('publicurl')
         return {
             'uuid': remoteUuid,
             'url': remoteUrl,
-            'name': remoteConfig['name'],
+            'name': remoteConfig.get('name'),
             'x-amz-tagging': remoteConfig.get('x-amz-tagging'),
         }
 
 
 def parse_rmet_line(remote, rmetLine):
     """Read one rmet line and return a valid URL for this object"""
-    remoteContext, remoteData = rmetLine.split('V +')
+    if not remote or not remote.get('url') or 'V +' not in rmetLine:
+        return None
+    _, remoteData = rmetLine.split('V +', 1)
+    if not remoteData:
+        return None
     slash = '' if remote['url'][-1] == '/' else '/'
     if remoteData[0] == '!':
         try:
             remoteData = base64.b64decode(remoteData[1:]).decode('utf-8')
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, binascii.Error):
             return None
-    s3version, path = remoteData.split('#')
+    if '#' not in remoteData:
+        return None
+    s3version, path = remoteData.split('#', 1)
     # Anonymous access for public data or other buckets
     return encode_remote_url(
         '{}{}{}?versionId={}'.format(remote['url'], slash, path, s3version)
     )
 
 
+def _rmet_timestamp(line):
+    """Parse leading git-annex timestamp (e.g. '1590213748.042921433s') if present."""
+    ts = line.split(' ', 1)[0]
+    if ts.endswith('s'):
+        try:
+            return float(ts[:-1])
+        except ValueError:
+            return None
+    return None
+
+
 def read_rmet_blob(remote, blob_data):
     """Extract URL from raw rmet blob bytes for the given remote."""
+    if not remote or not remote.get('uuid'):
+        return None
     url = None
+    best_ts = None
+    marker = f'{remote["uuid"]}:V '
     for line in blob_data.decode('utf-8').splitlines():
-        if remote['uuid'] in line:
-            url = encode_remote_url(parse_rmet_line(remote, line))
+        idx = line.find(marker)
+        if idx == -1:
+            continue
+        op = line[idx + len(marker) : idx + len(marker) + 1]
+        if op not in ('+', '-'):
+            continue
+        ts = _rmet_timestamp(line)
+        if best_ts is not None and ts is not None and ts < best_ts:
+            continue
+        if op == '+':
+            parsed = parse_rmet_line(remote, line)
+            if parsed is not None:
+                url = parsed
+                if ts is not None:
+                    best_ts = ts
+        else:
+            url = None
+            if ts is not None:
+                best_ts = ts
     return url
+
+
+def _read_trust_log(repo, annex_tree):
+    """Read trust.log from git-annex tree into a {uuid: trust} mapping."""
+    trust_log = {}
+    try:
+        trust_blob = repo[annex_tree['trust.log'].id]
+        for line in trust_blob.data.decode('utf-8').splitlines():
+            line = line.strip()
+            if line:
+                parts = line.split(' ')
+                if len(parts) >= 2:
+                    trust_log[parts[0]] = parts[1]
+    except KeyError:
+        pass
+    return trust_log
 
 
 def encode_remote_url(url):
@@ -133,16 +193,7 @@ def get_repo_urls(repo, files):
         return files
 
     # Read trust.log
-    trust_log = {}
-    try:
-        trust_blob = repo[annex_tree['trust.log'].id]
-        for line in trust_blob.data.decode('utf-8').splitlines():
-            line = line.strip()
-            if line:
-                uuid, trust, timestamp = line.split(' ')
-                trust_log[uuid] = trust
-    except KeyError:
-        pass
+    trust_log = _read_trust_log(repo, annex_tree)
 
     # Read remote.log
     try:
@@ -333,18 +384,23 @@ def test_key_remote(repo, key, remote_name='s3-PUBLIC'):
         remote_log = remote_blob.data.decode('utf-8')
     except KeyError:
         return None
+    trust_log = _read_trust_log(repo, annex_tree)
+    rmet_path = compute_rmet(key)
     for line in remote_log.splitlines():
+        line = line.strip()
+        if not line:
+            continue
         remote = parse_remote_line(line)
+        if remote and trust_log.get(remote['uuid']) == 'X':
+            continue
         if remote and remote['name'] == remote_name:
-            rmet_path = compute_rmet(key)
             try:
                 blob = repo[annex_tree[rmet_path].id]
-                rmet = blob.data.decode('utf-8')
             except KeyError:
                 return None
-            for line in rmet.splitlines():
-                if remote['uuid'] in line:
-                    return parse_rmet_line(remote, line)
+            url = read_rmet_blob(remote, blob.data)
+            if url:
+                return url
     return None
 
 
