@@ -29,5 +29,17 @@
             }
         }
     }
+    .orcidSyncWorks{
+        margin-top: 16px;
+        .orcidSyncStatus{
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        .orcidSyncError{
+            margin-top: 8px;
+            font-size: 14px;
+            color: #b00020;
+        }
+    }
 }
 

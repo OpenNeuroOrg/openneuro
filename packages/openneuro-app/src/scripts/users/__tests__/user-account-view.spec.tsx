@@ -246,4 +246,104 @@ describe("<UserAccountView />", () => {
       ).toBeInTheDocument()
     })
   })
+
+  it("hides the Sync ORCID Works button when ORCID consent is not enabled", () => {
+    for (const orcidConsent of [false, null, undefined]) {
+      const { unmount } = render(
+        <BrowserRouter>
+          <MockedProvider mocks={[userMock]} addTypename={false}>
+            <UserAccountView
+              orcidUser={{ ...baseUser, orcidConsent }}
+              hasEdit={true}
+            />
+          </MockedProvider>
+        </BrowserRouter>,
+      )
+      expect(
+        screen.queryByRole("button", { name: "Sync ORCID Works" }),
+      ).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it("shows the Sync ORCID Works button when consent is enabled and displays sync summary", async () => {
+    const syncMock = {
+      request: {
+        query: userQueries.SYNC_ORCID_WORKS,
+      },
+      result: {
+        data: {
+          syncOrcidWorks: {
+            orcid: baseUser.orcid,
+            searchError: null,
+            works: [
+              {
+                datasetId: "ds000001",
+                snapshotTag: "1.0.0",
+                putCode: "123",
+                action: "created",
+                reason: null,
+              },
+              {
+                datasetId: "ds000002",
+                snapshotTag: "2.0.0",
+                putCode: "456",
+                action: "updated",
+                reason: null,
+              },
+            ],
+          },
+        },
+      },
+    }
+
+    render(
+      <BrowserRouter>
+        <MockedProvider mocks={[userMock, syncMock]} addTypename={false}>
+          <UserAccountView
+            orcidUser={{ ...baseUser, orcidConsent: true }}
+            hasEdit={true}
+          />
+        </MockedProvider>
+      </BrowserRouter>,
+    )
+
+    const syncButton = screen.getByRole("button", { name: "Sync ORCID Works" })
+    expect(syncButton).toBeInTheDocument()
+    fireEvent.click(syncButton)
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "ORCID works synced: 1 added, 1 updated.",
+      )
+    })
+  })
+
+  it("displays an error alert when syncing ORCID works fails", async () => {
+    const syncErrorMock = {
+      request: {
+        query: userQueries.SYNC_ORCID_WORKS,
+      },
+      error: new Error("ORCID authorization expired"),
+    }
+
+    render(
+      <BrowserRouter>
+        <MockedProvider mocks={[userMock, syncErrorMock]} addTypename={false}>
+          <UserAccountView
+            orcidUser={{ ...baseUser, orcidConsent: true }}
+            hasEdit={true}
+          />
+        </MockedProvider>
+      </BrowserRouter>,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync ORCID Works" }))
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "ORCID authorization expired",
+      )
+    })
+  })
 })
