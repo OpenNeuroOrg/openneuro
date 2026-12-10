@@ -1,5 +1,7 @@
 import gzip
+import asyncio
 import os
+import subprocess
 import zlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,10 +11,16 @@ import jwt
 import pygit2
 import pytest
 
-from datalad_service.common import events, git
-from datalad_service.common.git import _normalize_line_endings_in_file
-from datalad_service.handlers.git import _parse_commit, _stream_request_to_stdin
 from datalad.api import Dataset
+
+from datalad_service.common import events, git
+from datalad_service.common.asyncio import run_check
+from datalad_service.common.git import (
+    OpenNeuroGitError,
+    _normalize_line_endings_in_file,
+    git_commit,
+)
+from datalad_service.handlers.git import _parse_commit, _stream_request_to_stdin
 
 
 gzip_compress = zlib.compressobj(9, zlib.DEFLATED, zlib.MAX_WBITS | 16)
@@ -444,3 +452,86 @@ async def test_normalize_line_endings_boundary(tmp_path, chunk_size, content, ex
         await _normalize_line_endings_in_file(str(test_file), str(tmp_path))
 
     assert test_file.read_bytes() == expected
+
+
+@pytest.mark.asyncio
+async def test_git_commit_runs_annex_add_nonblocking(new_dataset):
+    repo = pygit2.Repository(new_dataset.path)
+    in_flight = asyncio.Event()
+    proceed = asyncio.Event()
+    recorded_calls = []
+
+    async def fake_run_check(command, cwd):
+        recorded_calls.append((command, cwd))
+        in_flight.set()
+        await proceed.wait()
+        return ''
+
+    async def concurrent_heartbeat():
+        await in_flight.wait()
+        proceed.set()
+        return 'ok'
+
+    with patch('datalad_service.common.git.run_check', side_effect=fake_run_check):
+        heartbeat_task = asyncio.create_task(concurrent_heartbeat())
+        await git_commit(repo, ['-leading-dash.txt'])
+        assert await heartbeat_task == 'ok'
+
+        in_flight.clear()
+        proceed.clear()
+        heartbeat_task = asyncio.create_task(concurrent_heartbeat())
+        await git_commit(repo, [])
+        assert await heartbeat_task == 'ok'
+
+    assert recorded_calls[0] == (
+        ['git-annex', 'add', '--', '-leading-dash.txt'],
+        repo.workdir,
+    )
+    assert recorded_calls[1] == (['git-annex', 'add'], repo.workdir)
+
+
+@pytest.mark.asyncio
+async def test_git_commit_raises_on_annex_add_failure(new_dataset):
+    repo = pygit2.Repository(new_dataset.path)
+    err = subprocess.CalledProcessError(
+        1, ['git-annex', 'add', '--', '.'], output=b'out', stderr=b'boom'
+    )
+    with patch(
+        'datalad_service.common.git.run_check',
+        new_callable=AsyncMock,
+        side_effect=err,
+    ):
+        with pytest.raises(OpenNeuroGitError, match='git-annex add failed'):
+            await git_commit(repo, ['.'])
+
+
+@pytest.mark.asyncio
+async def test_run_check_terminates_process_on_cancel(tmp_path):
+    started = asyncio.Event()
+    mock_process = MagicMock()
+    mock_process.returncode = None
+
+    async def hanging_communicate():
+        started.set()
+        await asyncio.Event().wait()
+
+    async def finish_wait():
+        mock_process.returncode = -15
+        return -15
+
+    mock_process.communicate = AsyncMock(side_effect=hanging_communicate)
+    mock_process.wait = AsyncMock(side_effect=finish_wait)
+
+    with patch(
+        'datalad_service.common.asyncio.asyncio.create_subprocess_exec',
+        new_callable=AsyncMock,
+        return_value=mock_process,
+    ):
+        task = asyncio.create_task(run_check(['sleep', '10'], str(tmp_path)))
+        await started.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    mock_process.terminate.assert_called_once()
+    mock_process.wait.assert_awaited_once()
