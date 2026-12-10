@@ -98,6 +98,22 @@ export const UPDATE_USER = gql`
   }
 `
 
+export const SYNC_ORCID_WORKS = gql`
+  mutation syncOrcidWorks($dryRun: Boolean) {
+    syncOrcidWorks(dryRun: $dryRun) {
+      orcid
+      searchError
+      works {
+        datasetId
+        snapshotTag
+        putCode
+        action
+        reason
+      }
+    }
+  }
+`
+
 export const ADVANCED_SEARCH_DATASETS_QUERY = gql`
   query advancedSearchDatasets(
     $query: DatasetSearchInput!

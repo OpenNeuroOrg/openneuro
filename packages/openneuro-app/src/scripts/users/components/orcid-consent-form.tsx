@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react"
 import * as Sentry from "@sentry/react"
 import { useMutation } from "@apollo/client"
 
-import { Button } from "../../components/button/Button"
 import { GET_USER, UPDATE_USER } from "../../queries/user"
 import { RadioGroup } from "../../components/radio/RadioGroup"
 
@@ -17,22 +16,17 @@ export const OrcidConsentForm: React.FC<OrcidConsentFormProps> = ({
   initialOrcidConsent,
   onConsentUpdated,
 }) => {
-  const [consentValue, setConsentValue] = useState<string>(
-    initialOrcidConsent === true
-      ? "true"
-      : (initialOrcidConsent === false ? "false" : ""),
-  )
-
-  // Store the initial consent value as a string for comparison
   const initialConsentString = initialOrcidConsent === true
     ? "true"
     : (initialOrcidConsent === false ? "false" : "")
+
+  const [consentValue, setConsentValue] = useState<string>(initialConsentString)
 
   useEffect(() => {
     setConsentValue(initialConsentString)
   }, [initialConsentString])
 
-  const [updateUser, { loading: updatingConsent }] = useMutation(
+  const [updateUser] = useMutation(
     UPDATE_USER,
     {
       refetchQueries: userId
@@ -49,11 +43,18 @@ export const OrcidConsentForm: React.FC<OrcidConsentFormProps> = ({
     },
   )
 
-  const handleSaveConsent = async () => {
+  const radioOptions = [
+    { label: "I consent", value: "true" },
+    { label: "I DO NOT consent", value: "false" },
+  ]
+
+  const handleRadioChange = async (value: string) => {
+    setConsentValue(value)
+
     let finalConsentValue: boolean | null = null
-    if (consentValue === "true") {
+    if (value === "true") {
       finalConsentValue = true
-    } else if (consentValue === "false") {
+    } else if (value === "false") {
       finalConsentValue = false
     }
 
@@ -67,19 +68,6 @@ export const OrcidConsentForm: React.FC<OrcidConsentFormProps> = ({
       }
     }
   }
-
-  const radioOptions = [
-    { label: "I consent", value: "true" },
-    { label: "I DO NOT consent", value: "false" },
-  ]
-
-  const handleRadioChange = (value: string) => {
-    setConsentValue(value)
-  }
-
-  // The button is visible only if the current selection is different from the initial value
-  const showSaveButton = consentValue !== initialConsentString
-  const isSaveDisabled = updatingConsent
 
   return (
     <div>
@@ -126,16 +114,6 @@ export const OrcidConsentForm: React.FC<OrcidConsentFormProps> = ({
           additionalText="to OpenNeuro publishing and updating my dataset records to my ORCID profile."
         />
       </div>
-
-      {showSaveButton && (
-        <Button
-          size="small"
-          primary
-          onClick={handleSaveConsent}
-          label={updatingConsent ? "Saving..." : "Save Consent"}
-          disabled={isSaveDisabled}
-        />
-      )}
     </div>
   )
 }

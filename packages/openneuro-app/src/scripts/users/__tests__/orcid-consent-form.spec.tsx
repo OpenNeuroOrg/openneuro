@@ -9,20 +9,6 @@ import {
 } from "../components/orcid-consent-form"
 import { GET_USER, UPDATE_USER } from "../../queries/user"
 
-// Mock Button component
-vi.mock("../../components/button/Button", () => ({
-  Button: vi.fn(({ label, onClick, disabled, primary, size }) => (
-    <button
-      data-testid="mock-save-button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`${primary ? "primary" : ""} ${size}`}
-    >
-      {label}
-    </button>
-  )),
-}))
-
 // Mock RadioGroup component
 vi.mock("../../components/radio/RadioGroup", () => ({
   RadioGroup: vi.fn((
@@ -181,42 +167,29 @@ describe("OrcidConsentForm", () => {
     )
   }
 
-  it("renders correctly with initial null consent and hides save button", () => {
+  it("renders correctly with initial null consent", () => {
     renderComponent({ initialOrcidConsent: null })
     expect(screen.getByTestId("mock-radio-group-orcidConsent-modal"))
       .toBeInTheDocument()
-    expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument()
     expect(screen.getByTestId("radio-true")).not.toBeChecked()
     expect(screen.getByTestId("radio-false")).not.toBeChecked()
   })
 
-  it("shows the save button when a radio option is selected (from initial null)", async () => {
+  it("executes the mutation immediately when a radio option is selected (from initial null)", async () => {
     renderComponent({ initialOrcidConsent: null })
-    const radioConsent = screen.getByTestId("radio-true")
-    fireEvent.click(radioConsent)
+    fireEvent.click(screen.getByTestId("radio-true"))
     await waitFor(() => {
-      const saveButton = screen.getByTestId("mock-save-button")
-      expect(saveButton).toBeInTheDocument()
-      expect(saveButton).not.toBeDisabled()
-      expect(saveButton).toHaveTextContent("Save Consent")
       expect(screen.getByTestId("radio-true")).toBeChecked()
+      expect(mockOnConsentUpdated).toHaveBeenCalledWith(true)
     })
   })
 
-  it("after save button clicked, the new query (simulated prop update) reflects the selected consent", async () => {
+  it("updates consent immediately on radio click and reflects prop updates", async () => {
     // Scenario 1: Change from initial `false` to `true`
-    // Start with initialOrcidConsent: false
     const { rerender } = renderComponent({ initialOrcidConsent: false })
-    // Initial state check
     expect(screen.getByTestId("radio-false")).toBeChecked()
-    expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument()
-    // User selects "I consent" (true)
+
     fireEvent.click(screen.getByTestId("radio-true"))
-    // Save button should appear now
-    const saveButton = await screen.findByTestId("mock-save-button")
-    expect(saveButton).toBeInTheDocument()
-    // Click save
-    fireEvent.click(saveButton)
     await waitFor(() => {
       expect(mockOnConsentUpdated).toHaveBeenCalledWith(true)
     })
@@ -230,18 +203,18 @@ describe("OrcidConsentForm", () => {
         />
       </MockedProvider>,
     )
-    // Assert the UI reflects the new `true` state from the prop
     await waitFor(() => {
       expect(screen.getByTestId("radio-true")).toBeChecked()
       expect(screen.getByTestId("radio-false")).not.toBeChecked()
-      expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument()
     })
 
     // Scenario 2: Change from initial `true` to `false`
     mockOnConsentUpdated.mockClear()
-    // Reset component to initial `true`
     rerender(
-      <MockedProvider mocks={[mockGetUserQueryFalse]} addTypename={false}>
+      <MockedProvider
+        mocks={[mockUpdateUserMutationFalse, mockGetUserQueryFalse]}
+        addTypename={false}
+      >
         <OrcidConsentForm
           userId={mockUserId}
           initialOrcidConsent={true}
@@ -249,22 +222,15 @@ describe("OrcidConsentForm", () => {
         />
       </MockedProvider>,
     )
-    // Initial state check for second scenario
     await waitFor(() => {
       expect(screen.getByTestId("radio-true")).toBeChecked()
-      expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument()
     })
 
-    // User selects "I DO NOT consent" (false)
     fireEvent.click(screen.getByTestId("radio-false"))
-    // Save button should appear
-    const saveButtonFalse = await screen.findByTestId("mock-save-button")
-    expect(saveButtonFalse).toBeInTheDocument()
-    // Click save
-    fireEvent.click(saveButtonFalse)
     await waitFor(() => {
       expect(mockOnConsentUpdated).toHaveBeenCalledWith(false)
     })
+
     rerender(
       <MockedProvider mocks={[mockGetUserQueryFalse]} addTypename={false}>
         <OrcidConsentForm
@@ -274,18 +240,9 @@ describe("OrcidConsentForm", () => {
         />
       </MockedProvider>,
     )
-    // Assert the UI reflects the new `false` state from the prop
     await waitFor(() => {
       expect(screen.getByTestId("radio-false")).toBeChecked()
       expect(screen.getByTestId("radio-true")).not.toBeChecked()
-      expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument() // Button hidden
     })
-  })
-
-  it("does not show the save button if no consent option is selected initially", () => {
-    renderComponent({ initialOrcidConsent: null })
-    expect(screen.queryByTestId("mock-save-button")).not.toBeInTheDocument()
-    expect(screen.getByTestId("radio-true")).not.toBeChecked()
-    expect(screen.getByTestId("radio-false")).not.toBeChecked()
   })
 })

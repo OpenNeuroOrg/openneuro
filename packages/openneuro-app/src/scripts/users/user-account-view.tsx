@@ -8,6 +8,7 @@ import styles from "./scss/useraccountview.module.scss"
 import { GitHubAuthButton } from "./github-auth-button"
 import type { UserAccountViewProps } from "../types/user-types"
 import { OrcidConsentForm } from "./components/orcid-consent-form"
+import { OrcidSyncWorksButton } from "./components/orcid-sync-works-button"
 import { ProfilePrivacy } from "./components/profile-privacy"
 import { validateHttpHttpsUrl } from "../utils/validationUtils"
 import { pageTitle } from "../resources/strings.js"
@@ -144,6 +145,9 @@ export const UserAccountView: React.FC<UserAccountViewProps> = ({
               userId={orcidUser.id}
               initialOrcidConsent={orcidUser.orcidConsent}
             />
+            {orcidUser.orcid && orcidUser.orcidConsent === true && (
+              <OrcidSyncWorksButton />
+            )}
           </div>
         )}
 
