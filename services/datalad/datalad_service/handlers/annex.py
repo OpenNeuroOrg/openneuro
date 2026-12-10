@@ -5,6 +5,7 @@ import struct
 
 import aiofiles
 import falcon
+import pygit2
 
 from datalad_service.common.annex import test_key_remote
 from datalad_service.common.stream import update_file
@@ -36,6 +37,13 @@ class GitAnnexResource:
         self.store = store
         self.logger = logging.getLogger('datalad_service.' + __name__)
 
+    def _get_repo_or_404(self, resp, dataset):
+        try:
+            return self.store.get_dataset_repo(dataset)
+        except pygit2.GitError:
+            resp.status = falcon.HTTP_NOT_FOUND
+            return None
+
     async def on_head(self, req, resp, dataset, key, worker=None):
         """HEAD requests check if objects exist already"""
         resp.set_header('WWW-Authenticate', 'Basic realm="dataset git repo"')
@@ -46,7 +54,9 @@ class GitAnnexResource:
         if os.path.exists(annex_object_path):
             resp.status = falcon.HTTP_OK
         else:
-            repo = self.store.get_dataset_repo(dataset)
+            repo = self._get_repo_or_404(resp, dataset)
+            if repo is None:
+                return
             if test_key_remote(repo, key):
                 resp.status = falcon.HTTP_OK
             else:
@@ -63,7 +73,9 @@ class GitAnnexResource:
             fd = await aiofiles.open(annex_object_path, 'rb')
             resp.set_stream(fd, os.fstat(fd.fileno()).st_size)
         else:
-            repo = self.store.get_dataset_repo(dataset)
+            repo = self._get_repo_or_404(resp, dataset)
+            if repo is None:
+                return
             rmet_url = test_key_remote(repo, key)
             if rmet_url:
                 # Return a redirect to S3 if possible here
@@ -78,7 +90,9 @@ class GitAnnexResource:
             return _handle_failed_access(req, resp)
         dataset_path = self.store.get_dataset_path(dataset)
         annex_object_path = os.path.join(dataset_path, key_to_path(key))
-        repo = self.store.get_dataset_repo(dataset)
+        repo = self._get_repo_or_404(resp, dataset)
+        if repo is None:
+            return
         if os.path.exists(annex_object_path) or test_key_remote(repo, key):
             # Don't allow objects to be replaced
             resp.status = falcon.HTTP_CONFLICT

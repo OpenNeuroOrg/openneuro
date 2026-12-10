@@ -1,6 +1,7 @@
 import logging
 
 import falcon
+import pygit2
 
 from datalad_service.common.git import git_show_object
 
@@ -11,14 +12,19 @@ class ObjectsResource:
         self.logger = logging.getLogger('datalad_service.' + __name__)
 
     async def on_get(self, req, resp, dataset, obj):
-        repo = self.store.get_dataset_repo(dataset)
         try:
+            repo = self.store.get_dataset_repo(dataset)
             if len(obj) == 40:
                 resp.text = git_show_object(repo, obj)
                 resp.status = falcon.HTTP_OK
             else:
                 resp.media = {'error': 'key must be a 40 character git object hash'}
                 resp.status = falcon.HTTP_BAD_REQUEST
+        except pygit2.GitError:
+            resp.media = {
+                'error': 'dataset repository does not exist or could not be opened'
+            }
+            resp.status = falcon.HTTP_NOT_FOUND
         except KeyError:
             # File is not present in tree
             resp.media = {'error': 'object not found in git tree'}
