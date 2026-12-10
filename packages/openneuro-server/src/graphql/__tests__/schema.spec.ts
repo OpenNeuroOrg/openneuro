@@ -2,7 +2,7 @@ import { createRequire } from "module"
 import type { graphql as GraphQLFn } from "graphql"
 import { vi } from "vitest"
 
-const { graphql } = createRequire(import.meta.url)("graphql") as {
+const { graphql } = createRequire(__filename)("graphql") as {
   graphql: typeof GraphQLFn
 }
 
