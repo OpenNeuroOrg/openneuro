@@ -1,3 +1,5 @@
+import type { FlattenMaps } from "mongoose"
+import type { DatasetDocument } from "../../models/dataset"
 import { builder } from "../builder"
 import {
   CommentRef,
@@ -35,11 +37,28 @@ import { datasetEvents } from "../resolvers/datasetEvents"
 import { getDatasetWorker } from "../../libs/datalad-service"
 import { getDraftInfo } from "../../datalad/draft"
 
-export const DatasetEdge = builder.simpleObject("DatasetEdge", {
+export interface DatasetEdgeShape {
+  node: FlattenMaps<DatasetDocument>
+  cursor: string
+}
+
+export const DatasetEdge = builder.objectRef<DatasetEdgeShape>("DatasetEdge")
+
+DatasetEdge.implement({
   fields: (t) => ({
-    id: t.string({ nullable: false }),
-    node: t.field({ type: DatasetRef, nullable: false }),
-    cursor: t.string({ nullable: false }),
+    id: t.string({
+      nullable: false,
+      resolve: (edge) => edge.node?.id || edge.cursor,
+    }),
+    node: t.field({
+      type: DatasetRef,
+      nullable: false,
+      resolve: (edge) => edge.node,
+    }),
+    cursor: t.string({
+      nullable: false,
+      resolve: (edge) => edge.cursor,
+    }),
   }),
 })
 
