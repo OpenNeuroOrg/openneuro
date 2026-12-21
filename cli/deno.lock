@@ -2,20 +2,19 @@
   "version": "5",
   "specifiers": {
     "jsr:@404wolf/xdg-portable@0.1": "0.1.0",
-    "jsr:@bids/schema@~1.2.7": "1.2.7",
-    "jsr:@bids/validator@^3.1.0": "3.1.0",
-    "jsr:@bradenmacdonald/s3-lite-client@1": "1.0.1",
-    "jsr:@cliffy/ansi@1.2.1": "1.2.1",
-    "jsr:@cliffy/flags@1.0.0-rc.7": "1.0.0-rc.7",
-    "jsr:@cliffy/internal@1.0.0-rc.7": "1.0.0-rc.7",
-    "jsr:@cliffy/internal@1.2.1": "1.2.1",
-    "jsr:@cliffy/keycode@1.2.1": "1.2.1",
-    "jsr:@cliffy/prompt@^1.0.0-rc.8": "1.2.1",
-    "jsr:@cliffy/table@1.0.0-rc.7": "1.0.0-rc.7",
+    "jsr:@bids/schema@~2.0.1": "2.0.1",
+    "jsr:@bids/validator@^3.1.1": "3.1.1",
+    "jsr:@bradenmacdonald/s3-lite-client@^1.0.1": "1.0.1",
+    "jsr:@cliffy/ansi@^1.3.1": "1.3.1",
+    "jsr:@cliffy/command@1.3.1": "1.3.1",
+    "jsr:@cliffy/command@^1.3.1": "1.3.1",
+    "jsr:@cliffy/flags@^1.3.1": "1.3.1",
+    "jsr:@cliffy/internal@^1.3.1": "1.3.1",
+    "jsr:@cliffy/keycode@^1.3.1": "1.3.1",
+    "jsr:@cliffy/prompt@1.3.1": "1.3.1",
+    "jsr:@cliffy/table@^1.3.1": "1.3.1",
+    "jsr:@cliffy/upgrade@^1.3.1": "1.3.1",
     "jsr:@deno-library/progress@^1.5.1": "1.5.1",
-    "jsr:@effigies/cliffy-command@1.0.0-dev.8": "1.0.0-dev.8",
-    "jsr:@effigies/cliffy-table@1.0.0-dev.5": "1.0.0-dev.5",
-    "jsr:@effigies/cliffy-table@^1.0.0-dev.5": "1.0.0-dev.5",
     "jsr:@libs/xml@^8.0.1": "8.0.1",
     "jsr:@std/assert@^1.0.14": "1.0.19",
     "jsr:@std/assert@^1.0.19": "1.0.19",
@@ -26,10 +25,10 @@
     "jsr:@std/data-structures@^1.1.3": "1.1.3",
     "jsr:@std/encoding@0.221": "0.221.0",
     "jsr:@std/encoding@^1.0.10": "1.0.11",
+    "jsr:@std/encoding@^1.0.11": "1.0.11",
     "jsr:@std/fmt@1.0.3": "1.0.3",
     "jsr:@std/fmt@^1.0.10": "1.0.10",
     "jsr:@std/fmt@^1.0.5": "1.0.10",
-    "jsr:@std/fmt@~1.0.2": "1.0.10",
     "jsr:@std/fs@^1.0.11": "1.0.24",
     "jsr:@std/fs@^1.0.19": "1.0.24",
     "jsr:@std/fs@^1.0.24": "1.0.24",
@@ -43,11 +42,13 @@
     "jsr:@std/path@^1.1.2": "1.1.6",
     "jsr:@std/path@^1.1.5": "1.1.6",
     "jsr:@std/path@^1.1.6": "1.1.6",
+    "jsr:@std/semver@^1.0.8": "1.0.8",
     "jsr:@std/streams@^1.0.11": "1.2.0",
+    "jsr:@std/streams@^1.0.17": "1.2.0",
     "jsr:@std/streams@^1.2.0": "1.2.0",
+    "jsr:@std/tar@~0.1.10": "0.1.10",
     "jsr:@std/testing@^1.0.15": "1.0.19",
     "jsr:@std/text@^1.0.19": "1.1.0",
-    "jsr:@std/text@~1.0.7": "1.0.19",
     "jsr:@std/xml@0.2": "0.2.0",
     "jsr:@std/yaml@^1.3.0": "1.3.0",
     "jsr:@wok/djwt@^3.0.2": "3.0.2",
@@ -56,14 +57,15 @@
     "npm:ajv@8.20.0": "8.20.0",
     "npm:ansi-escapes@^7.3.0": "7.3.0",
     "npm:hash-wasm@^4.12.0": "4.13.0",
+    "npm:hash-wasm@^4.13.0": "4.13.0",
     "npm:hed-validator@4.2": "4.2.0",
     "npm:ignore@^5.3.0": "5.3.2",
-    "npm:ignore@^7.0.14": "7.0.17",
+    "npm:ignore@^7.0.17": "7.0.17",
     "npm:isomorphic-git@1.36.3": "1.36.3",
-    "npm:isomorphic-git@^1.42.6": "1.45.3",
+    "npm:isomorphic-git@^1.44.17": "1.45.3",
     "npm:marked@^17.0.6": "17.0.6",
     "npm:nifti-reader-js@~0.8.1": "0.8.1",
-    "npm:supports-hyperlinks@^4.6.0": "4.6.0"
+    "npm:supports-hyperlinks@5": "5.0.0"
   },
   "jsr": {
     "@404wolf/xdg-portable@0.1.0": {
@@ -72,16 +74,16 @@
         "jsr:@std/path@^1.0.8"
       ]
     },
-    "@bids/schema@1.2.7": {
-      "integrity": "b51adc0399077001ea2455292a5891e7d8d5c298882dd563c173c2bf5a952560"
+    "@bids/schema@2.0.1": {
+      "integrity": "d2923bbb2d6f577b972d3692b7cb5ce8e5ac26cb529ebcfc67dd0c7203d990f7"
     },
-    "@bids/validator@3.1.0": {
-      "integrity": "00df5fa0d095f4d2315c1b6e491146abeb17296fd04aebeda2a4a0252e931d46",
+    "@bids/validator@3.1.1": {
+      "integrity": "762e947aa1d0248d863e1ad2ca92b3dca1a69913b7da3cb1aa06933ea8dc3e00",
       "dependencies": [
         "jsr:@bids/schema",
         "jsr:@bradenmacdonald/s3-lite-client",
-        "jsr:@effigies/cliffy-command",
-        "jsr:@effigies/cliffy-table@1.0.0-dev.5",
+        "jsr:@cliffy/command@^1.3.1",
+        "jsr:@cliffy/table",
         "jsr:@libs/xml",
         "jsr:@std/async@^1.5.1",
         "jsr:@std/fmt@^1.0.10",
@@ -91,10 +93,10 @@
         "jsr:@std/yaml",
         "npm:ajv",
         "npm:ansi-escapes",
-        "npm:hash-wasm",
+        "npm:hash-wasm@^4.13.0",
         "npm:hed-validator",
-        "npm:ignore@^7.0.14",
-        "npm:isomorphic-git@^1.42.6",
+        "npm:ignore@^7.0.17",
+        "npm:isomorphic-git@^1.44.17",
         "npm:marked",
         "npm:nifti-reader-js",
         "npm:supports-hyperlinks"
@@ -103,49 +105,69 @@
     "@bradenmacdonald/s3-lite-client@1.0.1": {
       "integrity": "c1c1777ca98576ece3440adf5f2e6262d99d5e9efcb5ab41868adff141287315"
     },
-    "@cliffy/ansi@1.2.1": {
-      "integrity": "b8702def9c0110b6eeb2b3b71e0b26cbe0a427facbb4f9c0189da0ba19feb549",
+    "@cliffy/ansi@1.3.1": {
+      "integrity": "b6ffd9c79a42cd68fc412d4e520c6bbbdde3c74dba182d017c46790596e003d7",
       "dependencies": [
-        "jsr:@cliffy/internal@1.2.1",
-        "jsr:@std/encoding@^1.0.10",
+        "jsr:@cliffy/internal",
+        "jsr:@std/encoding@^1.0.11",
         "jsr:@std/io@~0.225.3"
       ]
     },
-    "@cliffy/flags@1.0.0-rc.7": {
-      "integrity": "318d9be98f6a6417b108e03dec427dea96cdd41a15beb21d2554ae6da450a781",
+    "@cliffy/command@1.3.1": {
+      "integrity": "366ab6d5f68abe3ded22c09f65c151cfba600fa26690a4763f390c2f1e07ca4d",
       "dependencies": [
-        "jsr:@std/text@~1.0.7"
+        "jsr:@cliffy/flags",
+        "jsr:@cliffy/internal",
+        "jsr:@cliffy/table",
+        "jsr:@cliffy/upgrade",
+        "jsr:@std/fmt@^1.0.10",
+        "jsr:@std/text"
       ]
     },
-    "@cliffy/internal@1.0.0-rc.7": {
-      "integrity": "10412636ab3e67517d448be9eaab1b70c88eba9be22617b5d146257a11cc9b17"
+    "@cliffy/flags@1.3.1": {
+      "integrity": "12f38efa0c8c2531c09f1b9a70bae4c4dcfbe01793bac11ac8ac92dddedaa294",
+      "dependencies": [
+        "jsr:@cliffy/internal",
+        "jsr:@std/text"
+      ]
     },
-    "@cliffy/internal@1.2.1": {
-      "integrity": "e398f41c6839d3d4d249c963bfcb1058013091425926d53a3cb482b1ca70684b"
+    "@cliffy/internal@1.3.1": {
+      "integrity": "b309718fbfb8a226e74bc06f151d4459c2bdfa7ce68482decca75106bbf28816"
     },
-    "@cliffy/keycode@1.2.1": {
-      "integrity": "ce0a1e00986054da31bc767274acefdc923338a47e75ad1fc2046a11c87ace16"
+    "@cliffy/keycode@1.3.1": {
+      "integrity": "6e1b1e5f5ef2091d8228dc78dda3afd53187aa25c07a3395467ba6e1ab86cea2"
     },
     "@cliffy/prompt@1.0.0-rc.8": {
       "integrity": "eba403ea1d47b9971bf2210fa35f4dc7ebd2aba87beec9540ae47552806e2f25"
     },
-    "@cliffy/prompt@1.2.1": {
-      "integrity": "e468fae0f52093ff2099f5be0bbc7632348ab82a3b7337b12ddd888aeb5d6eed",
+    "@cliffy/prompt@1.3.1": {
+      "integrity": "00802daf9735808373b285c003085121053e7acd6d111c1df04812253b2d363f",
       "dependencies": [
         "jsr:@cliffy/ansi",
-        "jsr:@cliffy/internal@1.2.1",
+        "jsr:@cliffy/internal",
         "jsr:@cliffy/keycode",
         "jsr:@std/assert@^1.0.19",
         "jsr:@std/fmt@^1.0.10",
         "jsr:@std/io@~0.225.3",
-        "jsr:@std/path@^1.1.5",
-        "jsr:@std/text@^1.0.19"
+        "jsr:@std/path@^1.1.6",
+        "jsr:@std/text"
       ]
     },
-    "@cliffy/table@1.0.0-rc.7": {
-      "integrity": "9fdd9776eda28a0b397981c400eeb1aa36da2371b43eefe12e6ff555290e3180",
+    "@cliffy/table@1.3.1": {
+      "integrity": "483c43936b9be148cbedd8bd39e5c0d098c9c87c4667fe2ad9b8acff77f79b8b",
       "dependencies": [
-        "jsr:@std/fmt@~1.0.2"
+        "jsr:@std/fmt@^1.0.10"
+      ]
+    },
+    "@cliffy/upgrade@1.3.1": {
+      "integrity": "9407061b092de52533d291e2488df24ec0718e28e024ac208603c0e16ae6407a",
+      "dependencies": [
+        "jsr:@cliffy/internal",
+        "jsr:@cliffy/table",
+        "jsr:@std/fmt@^1.0.10",
+        "jsr:@std/path@^1.1.6",
+        "jsr:@std/semver",
+        "jsr:@std/tar"
       ]
     },
     "@deno-library/progress@1.5.1": {
@@ -153,23 +175,6 @@
       "dependencies": [
         "jsr:@std/fmt@1.0.3",
         "jsr:@std/io@0.225.0"
-      ]
-    },
-    "@effigies/cliffy-command@1.0.0-dev.8": {
-      "integrity": "d6489c66bf7f603225a426b26b62eaee32bf6da04b69056bcb015a1f17190087",
-      "dependencies": [
-        "jsr:@cliffy/flags",
-        "jsr:@cliffy/internal@1.0.0-rc.7",
-        "jsr:@cliffy/table",
-        "jsr:@effigies/cliffy-table@^1.0.0-dev.5",
-        "jsr:@std/fmt@~1.0.2",
-        "jsr:@std/text@~1.0.7"
-      ]
-    },
-    "@effigies/cliffy-table@1.0.0-dev.5": {
-      "integrity": "60944463d73cdb5aa70d9ff67062ac324ade5734384a410bcdd9b4b9b7d0bb1a",
-      "dependencies": [
-        "jsr:@std/fmt@~1.0.2"
       ]
     },
     "@libs/xml@8.0.1": {
@@ -268,6 +273,9 @@
         "jsr:@std/internal@^1.0.14"
       ]
     },
+    "@std/semver@1.0.8": {
+      "integrity": "dc830e8b8b6a380c895d53fbfd1258dc253704ca57bbe1629ac65fd7830179b7"
+    },
     "@std/streams@1.0.13": {
       "integrity": "772d208cd0d3e5dac7c1d9e6cdb25842846d136eea4a41a62e44ed4ab0c8dd9e"
     },
@@ -281,6 +289,12 @@
       "integrity": "256b934254778f2bf45f5713b934209ff29e9b4b7fd4ec095219966813758c5f",
       "dependencies": [
         "jsr:@std/bytes"
+      ]
+    },
+    "@std/tar@0.1.10": {
+      "integrity": "6bf907f3a4bc8bfef42973ba132d946756a6161ef6b914a9e1c06debe664db17",
+      "dependencies": [
+        "jsr:@std/streams@^1.0.17"
       ]
     },
     "@std/testing@1.0.16": {
@@ -299,9 +313,6 @@
         "jsr:@std/internal@^1.0.14",
         "jsr:@std/path@^1.1.5"
       ]
-    },
-    "@std/text@1.0.19": {
-      "integrity": "003a0e032d360e8c3a4e0410fb792c77a66bd6553fee9d60c6ec1bce30d29223"
     },
     "@std/text@1.1.0": {
       "integrity": "3db511996317f63e35b76fe18fe35249723ae0ff6f8305398c78dd64ffa809a7"
@@ -739,11 +750,11 @@
         "anynum"
       ]
     },
-    "supports-color@10.2.2": {
-      "integrity": "sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g=="
+    "supports-color@11.0.0": {
+      "integrity": "sha512-/zyImLdxhdygBIaVX0xTlQhKaCDLCrm665aqHk8xqK/Pa6k61fL6gwQGQq1k31yNyz6x55PppQgF2DMyPQa5xw=="
     },
-    "supports-hyperlinks@4.6.0": {
-      "integrity": "sha512-FL/q/YePS4tFFTNiBOR+zPk2ZrKheqNtmTJ/9OUZ4e1wKHJofDbGQSmSsxS0XNnabSkqexryCaXGvEKz1vf9UQ==",
+    "supports-hyperlinks@5.0.0": {
+      "integrity": "sha512-+pKvWs0acYGnQAmn6UREXABwb/fsQfmGQgB/QnRP874122adqN0hvXZlOtT33czD77w3xNqmhSyY2jxoVgcTpg==",
       "dependencies": [
         "has-flag",
         "supports-color"
@@ -793,10 +804,10 @@
   "workspace": {
     "dependencies": [
       "jsr:@404wolf/xdg-portable@0.1",
-      "jsr:@bids/validator@^3.1.0",
-      "jsr:@cliffy/prompt@^1.0.0-rc.8",
+      "jsr:@bids/validator@^3.1.1",
+      "jsr:@cliffy/command@1.3.1",
+      "jsr:@cliffy/prompt@1.3.1",
       "jsr:@deno-library/progress@^1.5.1",
-      "jsr:@effigies/cliffy-command@1.0.0-dev.8",
       "jsr:@std/assert@^1.0.14",
       "jsr:@std/encoding@^1.0.10",
       "jsr:@std/fs@^1.0.19",
