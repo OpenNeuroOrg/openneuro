@@ -1,5 +1,8 @@
 import type { FileHandle } from "node:fs/promises"
 
+const CR = 0x0d
+const LF = 0x0a
+
 /**
  * Streaming transformation of EOL characters from CRLF to LF.
  * @param readHandle fs.open FileHandle for reading the original file
@@ -20,7 +23,7 @@ export async function transformEol(
   const firstChunk = preamble.subarray(0, initialBytes)
   const isBinary = firstChunk.includes(0)
 
-  const fileStream = new ReadableStream({
+  const fileStream = new ReadableStream<Uint8Array>({
     start(controller) {
       if (initialBytes > 0) {
         controller.enqueue(firstChunk)
@@ -45,7 +48,7 @@ export async function transformEol(
       await readHandle.close()
     },
   })
-  const targetStream = new WritableStream({
+  const targetStream = new WritableStream<Uint8Array>({
     async write(chunk) {
       await writeHandle.write(chunk, 0, chunk.length, null)
     },
@@ -60,34 +63,44 @@ export async function transformEol(
     await fileStream.pipeTo(targetStream)
     return
   }
-  let lastCharWasCR = false
-  const transformStream = new TransformStream({
+  let pendingCR = false
+  const transformStream = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       if (chunk.length === 0) return
-      let text = chunk
-      if (lastCharWasCR) {
-        if (!text.startsWith("\n")) {
-          controller.enqueue("\r")
+      if (!pendingCR && !chunk.includes(CR)) {
+        controller.enqueue(chunk)
+        return
+      }
+      // Worst-case output is one held CR plus the entire chunk
+      const output = new Uint8Array(chunk.length + 1)
+      let length = 0
+      if (pendingCR && chunk[0] !== LF) {
+        output[length++] = CR
+      }
+      pendingCR = false
+      for (let i = 0; i < chunk.length; i++) {
+        const byte = chunk[i]
+        if (byte === CR) {
+          if (i === chunk.length - 1) {
+            pendingCR = true
+          } else if (chunk[i + 1] !== LF) {
+            output[length++] = CR
+          }
+        } else {
+          output[length++] = byte
         }
-        lastCharWasCR = false
       }
-      if (text.endsWith("\r")) {
-        lastCharWasCR = true
-        text = text.slice(0, -1)
-      }
-      if (text.length > 0) {
-        controller.enqueue(text.replace(/\r\n/g, "\n"))
+      if (length > 0) {
+        controller.enqueue(output.subarray(0, length))
       }
     },
     flush(controller) {
-      if (lastCharWasCR) {
-        controller.enqueue("\r")
+      if (pendingCR) {
+        controller.enqueue(Uint8Array.of(CR))
       }
     },
   })
   await fileStream
-    .pipeThrough(new TextDecoderStream())
     .pipeThrough(transformStream)
-    .pipeThrough(new TextEncoderStream())
     .pipeTo(targetStream)
 }
