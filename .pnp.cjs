@@ -8734,7 +8734,7 @@ const RAW_RUNTIME_STATE =
           ["cacheable-request", "npm:7.0.2"],\
           ["clone-response", "npm:1.0.2"],\
           ["get-stream", "npm:5.2.0"],\
-          ["http-cache-semantics", "npm:4.1.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["keyv", "npm:4.0.4"],\
           ["lowercase-keys", "npm:2.0.0"],\
           ["normalize-url", "npm:6.1.0"],\
@@ -13348,17 +13348,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["http-cache-semantics", [\
-      ["npm:4.1.0", {\
-        "packageLocation": "./.yarn/cache/http-cache-semantics-npm-4.1.0-860520a31f-c9c29508b2.zip/node_modules/http-cache-semantics/",\
+      ["npm:4.3.0", {\
+        "packageLocation": "./.yarn/cache/http-cache-semantics-npm-4.3.0-ee45f76976-3f7b17565d.zip/node_modules/http-cache-semantics/",\
         "packageDependencies": [\
-          ["http-cache-semantics", "npm:4.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:4.2.0", {\
-        "packageLocation": "./.yarn/cache/http-cache-semantics-npm-4.2.0-fadacfb3ad-4efd2dfcfe.zip/node_modules/http-cache-semantics/",\
-        "packageDependencies": [\
-          ["http-cache-semantics", "npm:4.2.0"]\
+          ["http-cache-semantics", "npm:4.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15760,7 +15753,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@npmcli/agent", "npm:3.0.0"],\
           ["cacache", "npm:19.0.1"],\
-          ["http-cache-semantics", "npm:4.2.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["make-fetch-happen", "npm:14.0.3"],\
           ["minipass", "npm:7.1.2"],\
           ["minipass-fetch", "npm:4.0.1"],\
@@ -15778,7 +15771,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@npmcli/agent", "npm:4.0.0"],\
           ["cacache", "npm:20.0.3"],\
-          ["http-cache-semantics", "npm:4.2.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["make-fetch-happen", "npm:15.0.2"],\
           ["minipass", "npm:7.1.2"],\
           ["minipass-fetch", "npm:4.0.1"],\
@@ -15796,7 +15789,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@npmcli/agent", "npm:4.0.0"],\
           ["cacache", "npm:20.0.3"],\
-          ["http-cache-semantics", "npm:4.2.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["make-fetch-happen", "npm:15.0.3"],\
           ["minipass", "npm:7.1.2"],\
           ["minipass-fetch", "npm:5.0.0"],\
@@ -15816,7 +15809,7 @@ const RAW_RUNTIME_STATE =
           ["@npmcli/agent", "npm:4.0.0"],\
           ["@npmcli/redact", "npm:4.0.0"],\
           ["cacache", "npm:20.0.3"],\
-          ["http-cache-semantics", "npm:4.2.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["make-fetch-happen", "npm:15.0.6"],\
           ["minipass", "npm:7.1.2"],\
           ["minipass-fetch", "npm:5.0.0"],\
@@ -15833,7 +15826,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["agentkeepalive", "npm:4.1.4"],\
           ["cacache", "npm:15.3.0"],\
-          ["http-cache-semantics", "npm:4.1.0"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["http-proxy-agent", "npm:4.0.1"],\
           ["https-proxy-agent", "npm:5.0.0"],\
           ["is-lambda", "npm:1.0.1"],\
