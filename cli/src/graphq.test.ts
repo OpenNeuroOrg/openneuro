@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert"
 import { join } from "@std/path"
 import { createDataset, getLatestSnapshotVersion } from "./graphq.ts"
+import { getRepoAccess } from "./commands/git-credential.ts"
 import { LoginError, ResponseError } from "./error.ts"
 import { mockFetch } from "./tests/fetch-stub.ts"
 
@@ -128,6 +129,18 @@ Deno.test("getLatestSnapshotVersion() keeps only the error messages", async () =
         LoginError,
       )
       assertEquals(error.message.includes("stacktrace"), false)
+    })
+  })
+})
+
+Deno.test("getRepoAccess() reports missing credentials as a LoginError", async () => {
+  await withStubbedConfig(async () => {
+    await withResponse({ errors: notLoggedInErrors }, async () => {
+      const error = await assertRejects(
+        () => getRepoAccess("ds000001"),
+        LoginError,
+      )
+      assertEquals(error.message.includes("openneuro login"), true)
     })
   })
 })

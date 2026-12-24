@@ -27,7 +27,7 @@ const authenticationErrorPattern =
  * reported as a LoginError explaining how to fix it.
  * @param errors The errors array from a GraphQL response
  */
-function throwGraphQLError(errors: GraphQLError[]): never {
+export function throwGraphQLError(errors: GraphQLError[]): never {
   const message = errors
     .map((error) => error?.message)
     .filter((message) => typeof message === "string" && message.length > 0)
