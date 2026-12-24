@@ -3,10 +3,12 @@ import PropTypes from "prop-types"
 import { gql } from "@apollo/client"
 import { Mutation } from "@apollo/client/react/components"
 import { useNavigate } from "react-router-dom"
+import { toast } from "react-toastify"
+import ToastContent from "../../common/partials/toast-content"
 import { datasetCacheId } from "./cache-id.js"
 import { Button } from "../../components/button/Button"
 
-const PUBLISH_DATASET = gql`
+export const PUBLISH_DATASET = gql`
   mutation publishDataset($datasetId: ID!) {
     publishDataset(datasetId: $datasetId)
   }
@@ -35,16 +37,18 @@ const PublishDataset = ({ datasetId }) => {
           },
         })
       }}
+      onCompleted={() => navigate(`/datasets/${datasetId}`)}
+      onError={(err) =>
+        toast.error(
+          <ToastContent title="Dataset not published" body={err.message} />,
+        )}
     >
       {(publishDataset) => (
         <Button
           primary={true}
           size="small"
           label="Publish"
-          onClick={() =>
-            publishDataset({ variables: { datasetId } }).then(() => {
-              navigate(`/datasets/${datasetId}`)
-            })}
+          onClick={() => publishDataset({ variables: { datasetId } })}
         />
       )}
     </Mutation>
