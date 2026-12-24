@@ -17,6 +17,9 @@ export async function prepareRepoAccess(
   { datasetId }: { datasetId: string },
   { user, userInfo }: GraphQLContext,
 ): Promise<{ token: string; endpoint: number }> {
+  if (!userInfo) {
+    throw new Error("You must be logged in to access the dataset repository.")
+  }
   try {
     await checkDatasetWrite(datasetId, user, userInfo)
     return {
