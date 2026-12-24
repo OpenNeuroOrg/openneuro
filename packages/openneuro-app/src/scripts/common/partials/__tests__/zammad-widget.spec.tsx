@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import React from "react"
 import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { MockedProvider } from "@apollo/client/testing"
 import ZammadWidget, { CREATE_SUPPORT_TICKET } from "../zammad-widget"
+import { useUser } from "../../../queries/user"
 
 // Mock dependencies
 vi.mock("react-cookie", () => ({
@@ -17,9 +18,9 @@ vi.mock("../../../authentication/profile", () => ({
 }))
 
 vi.mock("../../../queries/user", () => ({
-  useUser: () => ({
+  useUser: vi.fn(() => ({
     user: { name: "Test User", email: "test@example.com" },
-  }),
+  })),
 }))
 
 const BODY_PLACEHOLDER = "What were you trying to do when the problem occurred?"
@@ -35,6 +36,10 @@ const renderWidget = (props = {}, mocks: any[] = []) => {
 }
 
 describe("ZammadWidget component", () => {
+  afterEach(() => {
+    vi.mocked(useUser).mockReset()
+  })
+
   it("prefills the signed in user, subject and description", async () => {
     renderWidget({
       subject: "Test Issue",
@@ -49,6 +54,22 @@ describe("ZammadWidget component", () => {
       BODY_PLACEHOLDER,
     ) as HTMLTextAreaElement
     expect(body.value).toBe("This is a test description")
+  })
+
+  it("leaves the email empty for anonymous reviewers", () => {
+    vi.mocked(useUser).mockReturnValue({
+      user: {
+        id: "reviewer",
+        name: "Anonymous Reviewer",
+        email: "reviewer@openneuro.org",
+      },
+    } as any)
+    renderWidget({ subject: "Test Issue", description: "Test description" })
+
+    expect(screen.getByDisplayValue("Anonymous Reviewer")).toBeInTheDocument()
+    expect(screen.getByPlaceholderText("you@example.com")).toHaveValue("")
+    expect(screen.getByRole("button", { name: "Request Support" }))
+      .toBeDisabled()
   })
 
   it("disables the submit button when subject or description is empty", async () => {

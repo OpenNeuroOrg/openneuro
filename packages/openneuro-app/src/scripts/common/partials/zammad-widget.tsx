@@ -78,10 +78,13 @@ function ZammadWidget(
   // Prefill contact details once the signed in user's profile resolves
   useEffect(() => {
     if (signedIn && user?.email) {
-      setEmail((current) => current || user.email)
+      // Anonymous reviewers have a placeholder address that can't get a reply
+      if (user.id !== "reviewer") {
+        setEmail((current) => current || user.email)
+      }
       setName((current) => current || user.name || "")
     }
-  }, [signedIn, user?.email, user?.name])
+  }, [signedIn, user?.id, user?.email, user?.name])
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
