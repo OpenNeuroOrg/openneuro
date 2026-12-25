@@ -128,6 +128,15 @@ async function clearWorktree() {
 }
 
 /**
+ * Metadata files OpenNeuro itself writes and reads back as plain YAML/JSON.
+ * These must never be annexed, even for datasets created before this rule
+ * was added to the default .gitattributes template (see services/datalad's
+ * GIT_ATTRIBUTES), whose committed .gitattributes predates and therefore
+ * lacks a matching entry.
+ */
+const ALWAYS_UNANNEXED_PATTERNS = ["datacite.yml", "datacite.yaml"]
+
+/**
  * Load or return a cache copy of .gitattributes
  */
 async function getGitAttributes(): Promise<GitAnnexAttributes> {
@@ -143,6 +152,16 @@ async function getGitAttributes(): Promise<GitAnnexAttributes> {
       })
       const stringAttributes = new TextDecoder().decode(rawAttributes.blob)
       attributesCache = parseGitAttributes(stringAttributes)
+      // Always apply these overrides last so they win even if the dataset's
+      // own .gitattributes has no matching rule (or disagrees with it).
+      Object.assign(
+        attributesCache,
+        parseGitAttributes(
+          ALWAYS_UNANNEXED_PATTERNS
+            .map((pattern) => `${pattern} annex.largefiles=nothing`)
+            .join("\n"),
+        ),
+      )
     } catch (_err) {
       logger.error(
         "Dataset repository is missing .gitattributes and may be improperly initialized.",

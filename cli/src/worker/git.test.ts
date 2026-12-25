@@ -68,6 +68,15 @@ LICENSE annex.largefiles=nothing`),
       join(testUpload, "sub-01", "anat", "sub-01_T1w.nii.gz"),
       fakeNifti,
     )
+
+    // datacite.yml must never be annexed, even though this repo's
+    // .gitattributes (intentionally, above) predates that rule and has no
+    // matching entry for it -- regression test for
+    // https://github.com/OpenNeuroOrg/openneuro/issues/3882
+    await Deno.writeFile(
+      join(testUpload, "datacite.yml"),
+      textEncoder.encode("data:\n  attributes:\n    creators: []\n"),
+    )
   })
 
   const worker = new Worker(new URL("../worker/git.ts", import.meta.url).href, {
@@ -126,6 +135,7 @@ LICENSE annex.largefiles=nothing`),
       join(".git", "index"),
       ".gitattributes",
       "dataset_description.json",
+      "datacite.yml",
       join("sub-01", "anat", "sub-01_T1w.nii.gz"),
     ]
     let gitObjects = 0
@@ -142,6 +152,19 @@ LICENSE annex.largefiles=nothing`),
         assertArrayIncludes(expectedFiles, [relativePath])
       }
     }
-    assertEquals(gitObjects, 15)
+    assertEquals(gitObjects, 16)
+
+    // The annexed nifti is checked out as a symlink into .git/annex/objects
+    const niftiStat = await Deno.lstat(
+      join(testRepo, "sub-01", "anat", "sub-01_T1w.nii.gz"),
+    )
+    assertEquals(niftiStat.isSymlink, true)
+
+    // datacite.yml must be a plain file, not an annex symlink -- this is
+    // the regression check for
+    // https://github.com/OpenNeuroOrg/openneuro/issues/3882
+    const dataciteStat = await Deno.lstat(join(testRepo, "datacite.yml"))
+    assertEquals(dataciteStat.isSymlink, false)
+    assertEquals(dataciteStat.isFile, true)
   })
 })
