@@ -1,7 +1,7 @@
 import React, { Suspense } from "react"
 import PropTypes from "prop-types"
 import { Loading } from "../../components/loading/Loading"
-import { isNifti } from "./file-types"
+import { isMesh, isNifti, isSignal } from "./file-types"
 
 const FileViewerText = React.lazy(() =>
   import("./viewers/file-viewer-text.jsx")
@@ -42,8 +42,8 @@ const FileViewerType = ({ path, url, data }) => {
       path.endsWith(".yaml")
     ) {
       return <FileViewerText data={data} />
-    } else if (isNifti(path)) {
-      return <FileViewerNifti imageUrl={url} />
+    } else if (isNifti(path) || isMesh(path) || isSignal(path)) {
+      return <FileViewerNifti imageUrl={url} path={path} />
     } else if (path.endsWith(".md")) {
       return <FileViewerMarkdown data={data} />
     } else if (path.endsWith(".json")) {
