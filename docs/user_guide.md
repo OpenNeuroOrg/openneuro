@@ -62,7 +62,7 @@ Changes to dataset information are tracked in the dataset's snapshots (versions)
 This is the main section of the dataset landing page, containing almost all of its information and files at the given snapshot. Here, you can:
 
 - View a dataset's information (extracted from its README and description.json files).
-- View and download individual files. The file viewer supports the following file extensions: csv, html, txt, json, tsv, nii, and nii.gz.
+- View and download individual files. The file viewer supports the following file extensions: csv, html, txt, json, tsv, nii, nii.gz, surf.gii, tck, trk, and physio.tsv.gz, as well as FreeSurfer surfaces (e.g. lh.pial).
 - Download the dataset via the browser.
 - View instructions for downloading it from S3, or via DataLad or the openneuro-cli.
 - View analyses of the dataset on BrainLife (if available).

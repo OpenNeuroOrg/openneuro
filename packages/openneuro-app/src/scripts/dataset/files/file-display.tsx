@@ -2,6 +2,7 @@ import React, { useContext } from "react"
 import { Link, useParams } from "react-router-dom"
 import FileView from "./file-view.jsx"
 import { apiPath } from "./file"
+import { isSignal } from "./file-types"
 import styled from "@emotion/styled"
 import { Media } from "../../styles/media"
 import { DatasetPageBorder } from "../routes/styles/dataset-page-border"
@@ -138,7 +139,10 @@ const FileDisplay = (
         </PathBreadcrumb>
         <div className="display-file-body">
           <FileView
-            url={url}
+            // NiiVue finds a signal's .json sidecar beside it, which versioned S3 URLs prevent
+            url={isSignal(filePath)
+              ? apiPath(datasetId, snapshotTag, filePath)
+              : url}
             path={filePath}
           />
         </div>
