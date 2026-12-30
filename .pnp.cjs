@@ -4411,7 +4411,7 @@ const RAW_RUNTIME_STATE =
           ["keyv", "npm:5.3.4"],\
           ["mime-types", "npm:2.1.32"],\
           ["mongodb-memory-server", "npm:9.2.0"],\
-          ["mongoose", "npm:8.24.12"],\
+          ["mongoose", "npm:8.24.15"],\
           ["morgan", "npm:1.12.1"],\
           ["msgpackr", "npm:1.11.9"],\
           ["node-mailjet", "npm:3.3.5"],\
@@ -17085,8 +17085,8 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["virtual:d893b90cf6b489d2f35ca6245016e5f0af1acd3a892017d402704c58b3d8521777ed2b342022d10eb19384ef7c6a53fcf6a206a993465282bd7e5dc53077bc9b#npm:6.20.0", {\
-        "packageLocation": "./.yarn/__virtual__/mongodb-virtual-9f5d3243fa/0/cache/mongodb-npm-6.20.0-5d66340ebb-2718cdd443.zip/node_modules/mongodb/",\
+      ["virtual:f828e625e91dbeb3551330f8349e7dd195bb21200b8eea3184bca6f622059da2def97d73c946e8c00884ad0a8907b96d2cfc1620948bd39f346099cadf9c72cf#npm:6.20.0", {\
+        "packageLocation": "./.yarn/__virtual__/mongodb-virtual-dbf20bf22e/0/cache/mongodb-npm-6.20.0-5d66340ebb-2718cdd443.zip/node_modules/mongodb/",\
         "packageDependencies": [\
           ["@aws-sdk/credential-providers", null],\
           ["@mongodb-js/saslprep", "npm:1.4.11"],\
@@ -17101,7 +17101,7 @@ const RAW_RUNTIME_STATE =
           ["bson", "npm:6.10.4"],\
           ["gcp-metadata", null],\
           ["kerberos", null],\
-          ["mongodb", "virtual:d893b90cf6b489d2f35ca6245016e5f0af1acd3a892017d402704c58b3d8521777ed2b342022d10eb19384ef7c6a53fcf6a206a993465282bd7e5dc53077bc9b#npm:6.20.0"],\
+          ["mongodb", "virtual:f828e625e91dbeb3551330f8349e7dd195bb21200b8eea3184bca6f622059da2def97d73c946e8c00884ad0a8907b96d2cfc1620948bd39f346099cadf9c72cf#npm:6.20.0"],\
           ["mongodb-client-encryption", null],\
           ["mongodb-connection-string-url", "npm:3.0.2"],\
           ["snappy", null],\
@@ -17179,13 +17179,13 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["mongoose", [\
-      ["npm:8.24.12", {\
-        "packageLocation": "./.yarn/cache/mongoose-npm-8.24.12-d893b90cf6-4d38dd04c6.zip/node_modules/mongoose/",\
+      ["npm:8.24.15", {\
+        "packageLocation": "./.yarn/cache/mongoose-npm-8.24.15-f828e625e9-08705372f5.zip/node_modules/mongoose/",\
         "packageDependencies": [\
           ["bson", "npm:6.10.4"],\
           ["kareem", "npm:2.6.3"],\
-          ["mongodb", "virtual:d893b90cf6b489d2f35ca6245016e5f0af1acd3a892017d402704c58b3d8521777ed2b342022d10eb19384ef7c6a53fcf6a206a993465282bd7e5dc53077bc9b#npm:6.20.0"],\
-          ["mongoose", "npm:8.24.12"],\
+          ["mongodb", "virtual:f828e625e91dbeb3551330f8349e7dd195bb21200b8eea3184bca6f622059da2def97d73c946e8c00884ad0a8907b96d2cfc1620948bd39f346099cadf9c72cf#npm:6.20.0"],\
+          ["mongoose", "npm:8.24.15"],\
           ["mpath", "npm:0.9.0"],\
           ["mquery", "npm:5.0.1"],\
           ["ms", "npm:2.1.3"],\
