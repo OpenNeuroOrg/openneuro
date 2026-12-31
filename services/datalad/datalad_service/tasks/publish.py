@@ -279,7 +279,11 @@ async def delete_github_sibling(dataset_id):
 
 async def delete_siblings(dataset_id):
     delete_s3_sibling(dataset_id)
-    await delete_github_sibling(dataset_id)
+    try:
+        await delete_github_sibling(dataset_id)
+    except Exception as e:
+        # GitHub may be unavailable or not configured, continue deleting the dataset
+        logger.error(f'GitHub sibling deletion failed for {dataset_id}: {e!r}')
 
 
 @broker.task
