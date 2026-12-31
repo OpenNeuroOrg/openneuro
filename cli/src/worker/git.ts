@@ -240,6 +240,9 @@ async function add(event: GitWorkerEventAdd) {
       const targetPath = join(context.repoPath, file.relativePath)
       // Verify parent directories exist
       await context.fs.promises.mkdir(dirname(targetPath), { recursive: true })
+      // Remove any previous copy, it can't be overwritten if it is read-only
+      // (copied from a locked annexed file) or a symlink to a missing object
+      await context.fs.promises.rm(targetPath, { force: true })
       // Apply .gitattributes eol filter
       const gitAttributes = await getGitAttributes()
       const attributes = matchGitAttributes(gitAttributes, file.relativePath)
